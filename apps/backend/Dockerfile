@@ -5,7 +5,7 @@ RUN bun install --frozen-lockfile
 COPY apps/frontend/ .
 RUN bun run build
 
-FROM golang:1.26-alpine AS backend
+FROM golang:1.26.11-alpine AS backend
 WORKDIR /app
 COPY go.work go.work.sum ./
 COPY libs/ libs/
