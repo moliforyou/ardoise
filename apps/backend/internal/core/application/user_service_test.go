@@ -47,7 +47,6 @@ func TestUserService_Auth(t *testing.T) {
 			t.Error("expected password to be hashed, but it was stored as plain text or empty")
 		}
 
-		// verify it's a valid bcrypt hash
 		if err := bcrypt.CompareHashAndPassword([]byte(savedHash), []byte("my-password")); err != nil {
 			t.Error("stored hash does not match input password")
 		}

@@ -24,13 +24,13 @@ func TestMoney_Distribute(t *testing.T) {
 			name:   "Uneven split (remainder 1)",
 			amount: 10,
 			n:      3,
-			want:   []money.Money{4, 3, 3}, // 4+3+3 = 10
+			want:   []money.Money{4, 3, 3},
 		},
 		{
 			name:   "Uneven split (remainder 2)",
 			amount: 11,
 			n:      3,
-			want:   []money.Money{4, 4, 3}, // 4+4+3 = 11
+			want:   []money.Money{4, 4, 3},
 		},
 		{
 			name:   "Split 1 way",

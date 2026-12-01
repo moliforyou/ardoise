@@ -8,15 +8,12 @@ import (
 
 type txKey struct{}
 
-// dbExecutor is satisfied by both *sql.DB and *sql.Tx, allowing repositories
-// to work transparently inside or outside an outer transaction.
 type dbExecutor interface {
 	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
 	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
 	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
 }
 
-// execer returns the *sql.Tx stored in ctx by RunInTx, falling back to db.
 func execer(ctx context.Context, db *sql.DB) dbExecutor {
 	if tx, ok := ctx.Value(txKey{}).(*sql.Tx); ok {
 		return tx

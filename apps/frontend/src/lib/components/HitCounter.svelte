@@ -9,7 +9,7 @@
 		class?: string;
 	} = $props();
 
-	// Zero-pad to 8 digits, display absolute value — caller controls sign semantics
+	// The caller shows the sign.
 	const display = $derived(String(Math.abs(value)).padStart(8, '0'));
 </script>
 

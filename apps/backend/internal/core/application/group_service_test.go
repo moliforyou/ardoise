@@ -74,7 +74,6 @@ func TestGroupService_InviteUser_Errors(t *testing.T) {
 			},
 		}
 		service := newTestGroupService(gRepo, &mocks.MockExpenseRepo{})
-		// "Bob" is normalized to "bob", which already belongs to the group.
 		err := service.InviteUserToGroup(context.Background(), "g1", "Bob", "alice")
 		if !errors.Is(err, domain.ErrUserAlreadyInGroup) {
 			t.Errorf("expected ErrUserAlreadyInGroup, got %v", err)
@@ -166,9 +165,6 @@ func TestGroupService_RemoveMember_BalanceValidation(t *testing.T) {
 	})
 
 	t.Run("Fails when pairwise debts exist despite zero aggregate net (zero-sum trap)", func(t *testing.T) {
-		// Alice pays $50 split with Bob → Bob owes Alice $25
-		// Charlie pays $50 split with Alice → Alice owes Charlie $25
-		// Alice's aggregate net is 0, but she has live bilateral debts on both sides.
 		eRepo := &mocks.MockExpenseRepo{
 			ListByGroupFunc: func(_ context.Context, _ domain.GroupID, _ domain.Page) ([]*domain.Expense, error) {
 				total, _ := money.New(5000)

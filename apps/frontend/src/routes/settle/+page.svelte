@@ -136,7 +136,6 @@
 		</form>
 		{/if}
 
-		<!-- Warning stripe -->
 		<div class="bg-construction h-5 mt-4" aria-hidden="true"></div>
 		<p class="font-system text-xs font-bold text-center py-1 bg-win-yellow">
 			⚠ THIS ACTION CANNOT BE UNDONE ⚠

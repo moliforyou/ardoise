@@ -73,7 +73,6 @@
 
 			if (!mounted) return;
 
-			// If every call failed the backend is likely not running yet
 			if ([balResult, grpResult, usrResult, expResult].every((r) => r.status === 'rejected')) {
 				unavailable = true;
 				return;
@@ -130,7 +129,6 @@
 	</div>
 {:else}
 	{#if !groups?.length && !expenses?.length}
-		<!-- Getting started — no data yet -->
 		<Window title="WELCOME TO ARDOISE">
 			<div class="font-system text-sm flex flex-col gap-3">
 				<p class="font-bold">You're all set up! Here's how to get started:</p>
@@ -151,13 +149,11 @@
 			</div>
 		</Window>
 	{:else}
-	<!-- Balance totals -->
 	<div class="flex gap-4 mb-4 flex-wrap">
 		<HitCounter label="You Are Owed" value={owedToMe} />
 		<HitCounter label="You Owe" value={iOwe} />
 	</div>
 
-	<!-- Pending invitations -->
 	{#if invitations.length > 0}
 		<Window title="PENDING INVITATIONS">
 			<div class="flex flex-col gap-1 font-system text-sm">
@@ -192,9 +188,7 @@
 		</Window>
 	{/if}
 
-	<!-- Groups + Settlements grid -->
 	<div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-		<!-- Groups with settled status -->
 		<Window title="MY GROUPS">
 			{#if !groups?.length}
 				<p class="font-system text-sm text-win-dark">
@@ -228,7 +222,6 @@
 			{/if}
 		</Window>
 
-		<!-- Suggested settlements (global) -->
 		<Window title="SUGGESTED SETTLEMENTS">
 			{#if !globalBalances?.suggested_settlements?.length}
 				<p class="font-system text-sm text-win-dark">All settled up! ✓</p>
@@ -258,10 +251,8 @@
 		</Window>
 	</div>
 
-	<!-- Construction stripe divider -->
 	<div class="bg-construction h-6 mb-4" aria-hidden="true"></div>
 
-	<!-- Recent expenses -->
 	<Window title="RECENT EXPENSES">
 		{#if !expenses?.length}
 			<p class="font-system text-sm text-win-dark">

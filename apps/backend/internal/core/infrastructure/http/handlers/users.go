@@ -155,7 +155,6 @@ func (h *APIHandler) DeleteUser(w http.ResponseWriter, r *http.Request) {
 func (h *APIHandler) ChangePassword(w http.ResponseWriter, r *http.Request) {
 	targetID := domain.NormalizeUsername(r.PathValue("id"))
 
-	// Enforce self-only: the caller may only change their own password.
 	callerID, err := getAuthUserID(r)
 	if err != nil || callerID != targetID {
 		http.Error(w, domain.ErrUnauthorized.Error(), http.StatusForbidden)

@@ -61,11 +61,9 @@ test('successful password change clears fields and allows login with new passwor
 
 	await expect(page.getByText(/password changed/i)).toBeVisible({ timeout: 5_000 });
 
-	// Fields should be cleared
 	await expect(page.locator('#profile-current-pw')).toHaveValue('');
 	await expect(page.locator('#profile-new-pw')).toHaveValue('');
 
-	// Can log in with the new password
 	await page.evaluate(() => localStorage.clear());
 	await loginAs(page, { ...user, password: newPassword });
 	await expect(page).toHaveURL('/');

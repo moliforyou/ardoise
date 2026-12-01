@@ -12,20 +12,17 @@
 	import Window from '$lib/components/Window.svelte';
 	import { formatCents, formatDate } from '$lib/utils';
 
-	// ── Data ────────────────────────────────────────────────────────
 	let expenses = $state<ExpenseItem[]>([]);
 	let groups = $state<Group[]>([]);
 	let users = $state<User[]>([]);
 	let nextCursor = $state('');
 	let cursorStack = $state<string[]>([]);
 
-	// ── UI state ────────────────────────────────────────────────────
 	let loading = $state(true);
 	let error = $state('');
 	let groupFilter = $state('');
 	let showForm = $state(false);
 
-	// ── Create form ─────────────────────────────────────────────────
 	let desc = $state('');
 	let totalDollars = $state('');
 	let splitType = $state<SplitType>('EQUAL');
@@ -35,7 +32,6 @@
 	let formError = $state('');
 	let submitting = $state(false);
 
-	// ── Edit form ────────────────────────────────────────────────────
 	let editingID = $state('');
 	let editDesc = $state('');
 	let editDollars = $state('');
@@ -47,7 +43,6 @@
 	let editError = $state('');
 	let editSaving = $state(false);
 
-	// ── Derived ─────────────────────────────────────────────────────
 	const userByID = $derived(Object.fromEntries((users ?? []).map((u) => [u.ID, u])));
 
 	const groupOptions = $derived([
@@ -87,7 +82,6 @@
 			.map((u) => ({ value: u.ID, label: u.DisplayName }))
 	);
 
-	// ── Auto-populate participants when group is selected ─────────────
 	$effect(() => {
 		const gid = formGroupId;
 		if (gid) {
@@ -100,7 +94,6 @@
 		}
 	});
 
-	// ── Data loading ─────────────────────────────────────────────────
 	onMount(() => {
 		loadAll();
 	});
@@ -157,7 +150,6 @@
 		loadPage(cursor);
 	}
 
-	// ── Create expense ───────────────────────────────────────────────
 	function addParticipant() {
 		if (!addUserID) return;
 		participants = [...participants, { userID: addUserID, value: '' }];
@@ -219,7 +211,6 @@
 		}
 	}
 
-	// ── Edit expense ──────────────────────────────────────────────────
 	function startEdit(exp: ExpenseItem) {
 		editingID = exp.id;
 		editDesc = exp.description;
@@ -291,7 +282,6 @@
 		}
 	}
 
-	// ── Delete expense ────────────────────────────────────────────────
 	async function handleDelete(id: string) {
 		if (!confirm('Delete this expense?')) return;
 		try {
@@ -309,7 +299,6 @@
 </svelte:head>
 
 <Window title="EXPENSE LEDGER">
-	<!-- Toolbar -->
 	<div class="flex items-center gap-2 mb-3 flex-wrap">
 		<Button
 			onclick={() => {
@@ -333,7 +322,6 @@
 		</div>
 	</div>
 
-	<!-- Create form -->
 	{#if showForm}
 		<div class="mb-4">
 			<HRule />
@@ -371,7 +359,6 @@
 					</div>
 				</div>
 
-				<!-- Participants -->
 				<div class="flex flex-col gap-1">
 					<span class="text-xs font-bold">Participants</span>
 					{#if formGroupId}
@@ -433,12 +420,10 @@
 		</div>
 	{/if}
 
-	<!-- Error -->
 	{#if error}
 		<p class="text-xs text-win-red mb-2 font-system">⚠ {error}</p>
 	{/if}
 
-	<!-- Table -->
 	{#if loading}
 		<p class="font-system text-sm text-win-dark animate-pulse">Loading…</p>
 	{:else if !expenses?.length}
@@ -485,7 +470,6 @@
 											</div>
 										</div>
 
-										<!-- Edit participants -->
 										<div class="flex flex-col gap-1">
 											<span class="font-bold">Participants</span>
 											{#each editParticipants as p}
@@ -558,7 +542,6 @@
 			</table>
 		</div>
 
-		<!-- Pagination -->
 		<div class="flex items-center gap-2 mt-3 font-system text-sm">
 			<Button onclick={goPrev} disabled={cursorStack.length === 0}>◀ PREV</Button>
 			<Button onclick={goNext} disabled={!nextCursor}>NEXT ▶</Button>

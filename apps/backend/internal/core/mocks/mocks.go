@@ -13,7 +13,7 @@ func (m *MockTransactor) RunInTx(ctx context.Context, fn func(context.Context) e
 	if m.RunInTxFunc != nil {
 		return m.RunInTxFunc(ctx, fn)
 	}
-	return fn(ctx) // default: execute fn directly, no real transaction
+	return fn(ctx)
 }
 
 type MockExpenseRepo struct {
