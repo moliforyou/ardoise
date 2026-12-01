@@ -1,326 +1,197 @@
 # Ardoise
 
-An open-source expense splitting app. Track shared costs, manage groups, simplify debts, and settle up. Use the hosted version, or — since it's open source — run your own copy.
-
-> _"Ardoise" is French slang for a running tab — the slate a café keeps of what you owe._
+Ardoise is an open-source expense-splitting app. You track shared costs, organize people into groups, and see who owes whom. "Ardoise" is French slang for a running tab, the slate a café keeps of what you owe.
 
 [![CI](https://github.com/moliforyou/ardoise/actions/workflows/ci.yml/badge.svg)](https://github.com/moliforyou/ardoise/actions/workflows/ci.yml)
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
-[![Go](https://img.shields.io/badge/Go-1.26-00ADD8.svg?logo=go&logoColor=white)](apps/backend/go.mod)
-[![SvelteKit](https://img.shields.io/badge/SvelteKit-2-FF3E00.svg?logo=svelte&logoColor=white)](apps/frontend/package.json)
 
----
+## What it does
 
-## Contents
+- Users register with a username and password and authenticate with a JWT that expires after 24 hours.
+- A user creates a group and invites members. An invitee accepts or declines from their inbox. A member with an outstanding balance cannot be removed.
+- An expense is split four ways: equally, by exact amounts, by percentage, or by shares. Amounts are integer cents. Remainder cents go to the first participants, so every split sums to the total.
+- Balances are reduced to a short list of payments that settles everyone, and a settlement records one of those payments.
 
-- [Features](#features)
-- [Architecture](#architecture)
-- [Prerequisites](#prerequisites)
-- [Getting Started](#getting-started)
-- [API Reference](#api-reference)
-- [Split Strategies](#split-strategies)
-- [Frontend](#frontend)
-- [CSV CLI](#csv-cli)
-- [Development](#development)
-- [Deployment](#deployment)
-- [Contributing](#contributing)
-- [License](#license)
+## Repository layout
 
----
+```
+apps/backend/        Go API. cmd/api is the server; internal/core holds the app.
+apps/frontend/       SvelteKit single-page app, built to static files.
+libs/shared/money/   Integer-cents money type used by the backend.
+tools/dev/           The command that runs every check and the local stack.
+infra/               Pulumi program for a Neon database and a Fly.io app.
+```
 
-## Features
-
-- **JWT authentication** — stateless auth via signed tokens; no session storage
-- **Group management** — create groups, add/remove members with outstanding-balance guards
-- **Four split strategies** — even, exact, percentage, and proportional shares
-- **Penny-perfect math** — a custom `money` engine distributes remainders deterministically; no floating-point drift
-- **Debt simplification** — greedy algorithm reduces N bilateral debts to the minimum number of transactions
-- **Cursor-based pagination** — all list endpoints paginated with `?limit` and `?cursor`
-- **Retro UI** — Windows 95 design system: beveled borders, navy title bars, tiled desktop background
-- **CSV CLI** — standalone binary for offline expense parsing from a ledger file
-
----
+The Go modules `apps/backend` and `libs/shared` share the workspace in `go.work`. The `tools` module has its own `go.work` so its pinned tools stay out of the backend's dependency graph.
 
 ## Architecture
 
-Go workspace monorepo. Two modules, two binaries, one SvelteKit SPA.
+The backend is hexagonal. `apps/backend/internal/core/arch_test.go` enforces these rules on every `go test` run:
 
-```
-ardoise/
-├── apps/backend/
-│   ├── cmd/api/            # REST API server
-│   ├── cmd/cli/            # CSV expense parser (standalone binary)
-│   └── internal/core/
-│       ├── domain/         # Entities, allocation logic, error types
-│       ├── application/    # Use-case services
-│       └── infrastructure/
-│           ├── http/       # Handlers split by service, CORS + auth middleware
-│           ├── postgres/   # Repository implementations, migrations
-│           └── csv/        # CSV ledger parser
-├── apps/frontend/
-│   ├── src/
-│   │   ├── lib/
-│   │   │   ├── api/        # Typed fetch wrappers (expenses, groups, users, settlements)
-│   │   │   ├── components/ # Win95 component library (Window, Button, Input, ...)
-│   │   │   └── stores/     # Auth store (localStorage), toast notifications
-│   │   └── routes/         # SvelteKit file-based routing
-│   ├── svelte.config.js    # adapter-static — outputs plain static files
-│   └── vite.config.ts      # /api proxy for local dev
-├── libs/shared/money/      # Zero-dependency money type (int64 cents)
-└── go.work                 # Go workspace linking both modules
-```
+| Layer | Package | May import |
+|---|---|---|
+| Domain | `internal/core/domain` | The standard library except `database/sql`, `net/http` and `os`, plus `libs/shared/money`. |
+| Application | `internal/core/application` | Domain, `libs/shared/money`, `github.com/google/uuid`, `golang.org/x/crypto/bcrypt`, and the same standard library as domain. |
+| Adapters | `internal/core/infrastructure/<family>` | Domain, application, its own family, and any third-party module. One family never imports another. |
+| Test doubles | `internal/core/mocks` | Domain and application. |
+| Wiring | `cmd/api` | Anything. |
 
-Domain layer has no external dependencies. Infrastructure depends on domain, never the reverse.
+Ports are interfaces. The repository ports live in `domain/repository.go`. The `Authenticator` and `TokenIssuer` ports live in `application/auth.go`. The test fails when a package sits outside every layer, so a new top-level package needs a rule first.
 
----
+## Run it locally
 
-## Prerequisites
+You need Go 1.26.11 or later, Bun 1.3.14, and Docker.
 
-**Backend**
-- Go 1.26+
-- Docker (for the local PostgreSQL instance)
-- `make`
-- `golang-migrate`: `make setup-migrate`
-- `golangci-lint`: `make setup-lint`
+1. Clone the repository.
 
-**Frontend**
-- [Bun](https://bun.sh) — `curl -fsSL https://bun.sh/install | bash`
+	```bash
+	git clone https://github.com/moliforyou/ardoise.git
+	cd ardoise
+	```
 
----
+2. Install the frontend dependencies.
 
-## Getting Started
+	```bash
+	(cd apps/frontend && bun install --frozen-lockfile)
+	```
+
+3. Start Postgres, the API, and the frontend.
+
+	```bash
+	go -C tools run ./dev up
+	```
+
+	The API listens on http://localhost:8080 and the frontend on http://localhost:5173. Ctrl-C stops both. The database keeps running in the `ardoise-dev-db` container with its data in the `ardoise-dev-data` volume.
+
+The API applies pending migrations when it starts. It reads these environment variables, and it also loads a `.env` file from the directory it runs in. `.env.example` lists them.
+
+| Variable | Required | Default | Purpose |
+|---|---|---|---|
+| `DATABASE_URL` | Yes | | Postgres connection string. |
+| `JWT_SECRET` | Yes | | HMAC key that signs and verifies tokens. |
+| `CORS_ORIGIN` | No | `*` | Allowed browser origin. Set it to your frontend's URL in production. |
+| `PORT` | No | `8080` | Listen port. |
+| `CLIENT_IP_HEADER` | No | | Header that holds the client IP for login rate limiting. Set it only behind a proxy that overwrites the header on every request. `fly.toml` sets `Fly-Client-IP`. Without it, the limiter uses the TCP peer address. |
+| `WEB_DIR` | No | `/web` | Directory of built frontend files to serve. The API serves only `/api` when it is missing. |
+
+## Verify a change
+
+One command runs every check that CI runs:
 
 ```bash
-git clone https://github.com/moliforyou/ardoise.git
-cd ardoise
-
-# Install frontend dependencies
-make frontend-install
-
-# Start everything (Postgres + migrations + API + frontend dev server)
-make dev
+go -C tools run ./dev verify
 ```
 
-`make dev` starts Postgres, applies any pending migrations, and runs the API
-(`localhost:8080`) and frontend dev server (`localhost:5173`) concurrently.
-Ctrl+C stops both.
+`verify` runs these steps in order and stops at the first failure. Each step is also a command of its own, for example `go -C tools run ./dev lint`.
 
-### Environment variables
+| Step | What it checks |
+|---|---|
+| `fmt` | `gofmt` finds no unformatted Go files. |
+| `lint` | golangci-lint with `.golangci.yml` passes in every Go module, and `deadcode` finds no unreachable function. |
+| `unit` | Go tests pass without a database. |
+| `race` | The same tests pass under the race detector. |
+| `fuzz` | Every fuzz target runs for 200,000 executions without a failure. |
+| `integration` | Go tests pass against a new Postgres database, including the migration down-and-up test. |
+| `frontend` | Frontend unit tests, `svelte-check`, and the production build pass. |
+| `e2e` | Playwright passes against the built API and a new Postgres database. |
 
-Create a `.env` file in the repo root (loaded automatically by the API):
+Go tests run with `-shuffle`. `verify` prints the seed, and `-seed N` repeats an order. Add `-v` to stream each command's output. Postgres runs in a throwaway container on a random port, and the command removes the container when it exits or when you press Ctrl-C. golangci-lint, deadcode, and govulncheck are pinned in `tools/go.mod`. The Postgres image is pinned by digest in `tools/dev/main.go`.
 
-| Variable | Required | Description |
-|---|---|---|
-| `DATABASE_URL` | Yes | PostgreSQL connection string |
-| `JWT_SECRET` | Yes | Secret used to sign and verify JWT tokens |
-| `CORS_ORIGIN` | No | Allowed CORS origin (default `*`; lock to your frontend URL in prod) |
-| `PORT` | No | API listen port (default `8080`) |
+`go -C tools run ./dev vuln` runs govulncheck and `bun audit`. Its result depends on today's advisory data, so it runs in the weekly `Vulnerabilities` workflow and not in `verify`.
 
-Example `.env`:
-```
-DATABASE_URL=postgresql://postgres:password@localhost:5432/ardoise?sslmode=disable
-JWT_SECRET=change-me-in-production
-CORS_ORIGIN=http://localhost:5173
-```
+To run `verify` before every commit, enable the hook:
 
----
-
-## API Reference
-
-All endpoints except `/auth/*` require `Authorization: Bearer <token>`.
-
-Currency amounts are always in **cents** (integer). `$10.00` = `1000`.
-
-Paginated endpoints accept `?limit=N` (default 20, max 100) and `?cursor=<RFC3339Nano>`. Responses include `"next_cursor"` when more pages exist.
-
-### Auth
-
-| Method | Path | Description |
-|---|---|---|
-| POST | `/auth/register` | Create a user account |
-| POST | `/auth/login` | Authenticate and receive a JWT |
-
-### Expenses
-
-| Method | Path | Description |
-|---|---|---|
-| POST | `/expenses` | Create an expense; payer is taken from the JWT |
-| GET | `/expenses` | List expenses; filter by `?group_id=` |
-| PUT | `/expenses/{id}` | Update an expense |
-| DELETE | `/expenses/{id}` | Delete an expense |
-
-### Balances & Settlements
-
-| Method | Path | Description |
-|---|---|---|
-| GET | `/balances` | Net balances and suggested settlements; filter by `?group_id=` |
-| GET | `/friends/{user_id}/balances` | Bilateral friend balances for the authenticated user |
-| POST | `/settlements` | Record a debt payment between two users |
-
-### Users
-
-| Method | Path | Description |
-|---|---|---|
-| GET | `/users` | List all users |
-| PUT | `/users/{id}` | Update display name |
-| DELETE | `/users/{id}` | Soft-delete a user |
-
-### Groups
-
-| Method | Path | Description |
-|---|---|---|
-| POST | `/groups` | Create a group; creator is taken from the JWT |
-| GET | `/groups` | List groups for the authenticated user |
-| PUT | `/groups/{id}` | Rename a group |
-| DELETE | `/groups/{id}` | Delete a group |
-| POST | `/groups/{id}/members` | Add a member |
-| DELETE | `/groups/{id}/members/{user_id}` | Remove a member (blocked if outstanding balance) |
-
-### Request bodies
-
-**POST /auth/register**
-```json
-{ "id": "alice", "display_name": "Alice", "password": "..." }
+```bash
+git config core.hooksPath .githooks
 ```
 
-**POST /expenses**
+## API
+
+Every path below except `/health` and `/api/auth/*` needs an `Authorization: Bearer <token>` header. Amounts are integer cents, so $10.00 is `1000`.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/health` | Liveness check. |
+| POST | `/api/auth/register` | Create a user. |
+| POST | `/api/auth/login` | Return a token. |
+| GET | `/api/users/me` | The caller's user. |
+| GET | `/api/users` | Every user. |
+| PUT | `/api/users/{id}` | Change your display name. |
+| PUT | `/api/users/{id}/password` | Change your password. |
+| DELETE | `/api/users/{id}` | Deactivate your account. |
+| GET | `/api/friends` | Users who share a group with you. |
+| GET | `/api/friends/{user_id}/balances` | Your balance with one friend. |
+| POST | `/api/groups` | Create a group. |
+| GET | `/api/groups` | Your groups. |
+| PUT | `/api/groups/{id}` | Rename a group. |
+| DELETE | `/api/groups/{id}` | Delete a group. |
+| POST | `/api/groups/{id}/members` | Invite a user. |
+| DELETE | `/api/groups/{id}/members/{user_id}` | Remove a member. |
+| GET | `/api/invitations` | Your pending invitations. |
+| POST | `/api/invitations/{id}/accept` | Join the group. |
+| POST | `/api/invitations/{id}/decline` | Decline the invitation. |
+| POST | `/api/expenses` | Create an expense. The caller is the payer. |
+| GET | `/api/expenses` | Your expenses, or a group's with `?group_id=`. |
+| PUT | `/api/expenses/{id}` | Update an expense. |
+| DELETE | `/api/expenses/{id}` | Delete an expense. |
+| GET | `/api/balances` | Net balances and suggested payments, optionally for `?group_id=`. |
+| POST | `/api/settlements` | Record a payment from the caller to `receiver_id`. |
+
+`GET /api/expenses` returns `{"data": [...], "next_cursor": "..."}`. Pass `?limit=` (1 to 100, default 20) and the `next_cursor` value as `?cursor=` to read the next page.
+
+An expense body looks like this:
+
 ```json
 {
-  "group_id": "optional-group-uuid",
-  "description": "Dinner",
-  "total_cents": 9000,
-  "split_type": "EVEN",
-  "splits": [{ "user_id": "alice" }, { "user_id": "bob" }]
+	"group_id": "optional group id",
+	"description": "Dinner",
+	"total_cents": 9000,
+	"split_type": "EQUAL",
+	"splits": [{"user_id": "alice"}, {"user_id": "bob"}]
 }
 ```
 
-**POST /settlements**
-```json
-{ "receiver_id": "bob", "amount_cents": 5000, "group_id": "optional" }
-```
-
----
-
-## Split Strategies
-
-| Strategy | `split_type` | `splits` format |
-|---|---|---|
-| Even | `EVEN` | `[{"user_id": "alice"}, ...]` — total divided equally; remainders go to first |
-| Exact | `EXACT` | `[{"user_id": "alice", "value": 2000}, ...]` — values must sum to `total_cents` |
-| Percentage | `PERCENT` | `[{"user_id": "alice", "value": 25}, ...]` — values must sum to 100 |
-| Shares | `SHARES` | `[{"user_id": "alice", "value": 2}, ...]` — proportional to share counts |
-
----
-
-## Frontend
-
-The frontend is a SvelteKit SPA built with Tailwind CSS and a Windows 95 design system. It compiles to static files (`apps/frontend/build/`) and can be served from any static host.
-
-### Component library
-
-| Component | Description |
+| `split_type` | `value` in each split |
 |---|---|
-| `Window` | Win95 window frame with navy gradient title bar |
-| `Button` | Beveled button — variants: default, primary, danger, success |
-| `Input` | Inset sunken text input |
-| `Select` | Inset dropdown |
-| `HRule` | 3D groove horizontal rule |
-| `Marquee` | CSS-only scrolling announcement bar |
-| `HitCounter` | Black/green monospace stat display |
-| `Badge` | Pulsing label — variants: red, green, yellow, navy |
-| `Toast` | Fixed system-tray notifications with auto-dismiss |
-| `Nav` | Taskbar-style navigation bar with logout |
+| `EQUAL` | Ignored. |
+| `EXACT` | Cents for that user. The values must sum to `total_cents`. |
+| `PERCENTAGE` | Percent for that user. The values must sum to 100. |
+| `SHARES` | Share count for that user. |
 
-### Frontend development commands
+Split values must be between 0 and 1e15.
 
-```bash
-make frontend-install   # install Bun dependencies
-make frontend-dev       # start Vite dev server (localhost:5173)
-make frontend-build     # type-check (svelte-check) + production build
-make frontend-test      # run unit tests with Bun
-make dev                # start everything (recommended)
-```
+## Deploy
 
-The dev server proxies `/api/*` → `http://localhost:8080` to avoid CORS in development.
+`apps/backend/Dockerfile` builds the frontend and the API into one image. The API serves the static frontend from `/web` and the API under `/api` on one port. `fly.toml` deploys that image to Fly.io, and CI deploys every push to `main` after `verify` passes.
 
----
+To deploy a new copy:
 
-## CSV CLI
+1. Create the Fly app from the committed config.
 
-Parse a CSV ledger file offline and print settle-up instructions:
+	```bash
+	fly launch --no-deploy
+	```
 
-```bash
-make run-cli
-# or:
-cd apps/backend && go run cmd/cli/main.go -file=../../test_expenses.csv
-```
+2. Create a Postgres database and attach it. Attaching sets `DATABASE_URL`.
 
-CSV format — one expense per row, minimum 7 columns:
+	```bash
+	fly postgres create
+	fly postgres attach <db-app-name>
+	```
 
-```
-Date,Description,Category,TotalCents,Payer,Strategy,Participants...
-2026-04-01,Dinner,Food,9000,Alice,EVEN,Alice,Bob,Charlie
-2026-04-02,Hotel,Lodging,30000,Charlie,EXACT,Alice:10000,Bob:10000,Charlie:10000
-```
+3. Set the other secrets. Replace the origin with your app's URL.
 
----
+	```bash
+	fly secrets set JWT_SECRET=$(openssl rand -hex 32) CORS_ORIGIN=https://<your-app>.fly.dev
+	```
 
-## Development
+4. Deploy.
 
-```bash
-make check             # build + lint (run before every commit)
-make test-unit         # unit tests with coverage
-make test-race         # race detector
-make test-fuzz         # 30s fuzz run on domain package
-make test-integration  # postgres integration tests (requires TEST_DB_URL)
-make frontend-test     # frontend unit tests
-make migrate-up        # apply pending migrations
-make migrate-down      # roll back last migration
-```
+	```bash
+	fly deploy
+	```
 
-CI runs the backend and frontend jobs in parallel. Both must pass before merging.
-The linter (`golangci-lint`) enforces doc comments, error wrapping, and a no-shadow rule.
-
----
-
-## Deployment
-
-A hosted version is available, so self-hosting is entirely optional — but the code is
-open source and deploys anywhere. Ardoise ships as a single container — a multi-stage build (`apps/backend/Dockerfile`)
-compiles the SvelteKit frontend to static files and bundles them alongside the Go API
-binary, which serves both the API and the SPA on one port. The repo is configured for
-[Fly.io](https://fly.io) via `fly.toml` (region `sjc`, `shared-cpu-1x`/256MB, HTTPS
-forced, health-checked on `/health`).
-
-```bash
-fly launch --no-deploy        # first time only — reuses the committed fly.toml
-
-# Provision a Postgres database and attach it (sets DATABASE_URL automatically)
-fly postgres create
-fly postgres attach <db-app-name>
-
-# Set the remaining secrets
-fly secrets set JWT_SECRET=$(openssl rand -hex 32) \
-                CORS_ORIGIN=https://your-app.fly.dev
-
-fly deploy
-```
-
-`DATABASE_URL`, `JWT_SECRET`, and `CORS_ORIGIN` must be set (see
-[Environment variables](#environment-variables)). The container runs database
-migrations on startup. Any host that can run the Docker image and reach a
-PostgreSQL instance works — Fly.io is just the preconfigured default.
-
----
-
-## Contributing
-
-1. Fork the repo and create a branch from `main`.
-2. `make check` and `make frontend-build` must pass clean.
-3. Include tests for any new behaviour.
-4. Open a pull request — describe what changed and why.
-
----
+The image runs on any host that can reach a Postgres database.
 
 ## License
 
