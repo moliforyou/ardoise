@@ -171,20 +171,18 @@ func (e *env) exec(dir string, extraEnv []string, name string, args ...string) e
 
 func (e *env) output(dir string, extraEnv []string, name string, args ...string) (string, error) {
 	c := e.cmd(dir, extraEnv, name, args...)
-	var buf bytes.Buffer
+	var stdout, all bytes.Buffer
 	if e.verbose {
 		fmt.Printf("$ (cd %s && %s %s)\n", dir, name, strings.Join(args, " "))
-		c.Stdout, c.Stderr = io.MultiWriter(&buf, os.Stdout), io.MultiWriter(&buf, os.Stderr)
+		c.Stdout, c.Stderr = io.MultiWriter(&stdout, os.Stdout), os.Stderr
 	} else {
-		c.Stdout, c.Stderr = &buf, &buf
+		c.Stdout, c.Stderr = io.MultiWriter(&stdout, &all), &all
 	}
 	if err := c.Run(); err != nil {
-		if !e.verbose {
-			os.Stderr.Write(buf.Bytes())
-		}
-		return buf.String(), fmt.Errorf("(cd %s && %s %s): %w", dir, name, strings.Join(args, " "), err)
+		os.Stderr.Write(all.Bytes())
+		return stdout.String(), fmt.Errorf("(cd %s && %s %s): %w", dir, name, strings.Join(args, " "), err)
 	}
-	return buf.String(), nil
+	return stdout.String(), nil
 }
 
 func withoutKeys(environ []string, keys ...string) []string {
