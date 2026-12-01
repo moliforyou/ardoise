@@ -17,7 +17,6 @@
 		<Marquee text="★ WELCOME TO ARDOISE ★ SPLIT SMART, SETTLE FAST ★ KEEP A RUNNING TAB ★ EST. 2025 ★" />
 	</div>
 
-	<!-- Hero -->
 	<div class="w-full max-w-3xl">
 		<Window title="Ardoise v1.0">
 			<div class="font-system text-sm flex flex-col gap-4 items-center text-center py-2">
@@ -44,7 +43,6 @@
 		</Window>
 	</div>
 
-	<!-- Features -->
 	<div class="w-full max-w-3xl grid grid-cols-1 sm:grid-cols-2 gap-4">
 		{#each features as f}
 			<Window title={f.title}>

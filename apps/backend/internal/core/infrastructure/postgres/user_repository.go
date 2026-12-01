@@ -20,8 +20,6 @@ func NewUserRepository(db *sql.DB) *UserRepository {
 	return &UserRepository{db: db}
 }
 
-// mapUserUniqueErr converts a postgres unique_violation (23505) on the users
-// table into the appropriate domain sentinel error.
 func mapUserUniqueErr(err error) error {
 	var pqErr *pq.Error
 	if errors.As(err, &pqErr) && pqErr.Code == "23505" {

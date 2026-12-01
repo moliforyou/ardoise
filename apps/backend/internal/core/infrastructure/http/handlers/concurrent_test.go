@@ -12,9 +12,6 @@ import (
 	"ardoise/apps/backend/internal/core/mocks"
 )
 
-// makeConcurrentTestServer builds a live httptest.Server backed by the full handler
-// stack — real AuthMiddleware, real JWT validation — so the race detector exercises
-// the actual request path under concurrent load.
 func makeConcurrentTestServer(t *testing.T) (server *httptest.Server, bearerToken string) {
 	t.Helper()
 	const secret = "test-secret"

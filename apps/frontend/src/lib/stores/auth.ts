@@ -54,7 +54,6 @@ function createAuthStore() {
 
 export const authStore = createAuthStore();
 
-// Convenience getter used outside of reactive Svelte context (e.g. apiFetch)
 export function getToken(): string | null {
 	return get(authStore).token;
 }

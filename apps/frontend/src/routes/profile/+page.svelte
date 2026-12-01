@@ -8,7 +8,6 @@
 	import { authStore } from '$lib/stores/auth';
 	import { toastStore } from '$lib/stores/toast';
 
-	// ── Display name ─────────────────────────────────────────────────
 	let displayName = $state('');
 	let savingName = $state(false);
 
@@ -26,7 +25,6 @@
 		}
 	}
 
-	// ── Password change ───────────────────────────────────────────────
 	let currentPassword = $state('');
 	let newPassword = $state('');
 	let confirmPassword = $state('');
@@ -64,7 +62,6 @@
 			Logged in as <span class="font-mono font-bold">{$authStore.userID}</span>
 		</p>
 
-		<!-- Display name -->
 		<div class="flex flex-col gap-1 font-system">
 			<label class="text-xs font-bold" for="profile-name">New display name</label>
 			<div class="flex gap-2">
@@ -86,7 +83,6 @@
 
 		<HRule class="my-3" />
 
-		<!-- Password change -->
 		<div class="flex flex-col gap-2 font-system">
 			<p class="text-xs font-bold uppercase">Change Password</p>
 

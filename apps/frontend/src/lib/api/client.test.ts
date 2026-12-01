@@ -78,7 +78,6 @@ describe('apiFetch', () => {
 	test('clears auth store and throws on 401', async () => {
 		mockFetch('', 401);
 
-		// Pre-seed the auth store with a token
 		const { authStore } = await import('../stores/auth');
 		const { get } = await import('svelte/store');
 		authStore.login('eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGljZSJ9.sig');

@@ -146,7 +146,6 @@ func TestExpenseRepository_Pagination_MultiSplitNotTruncated(t *testing.T) {
 	total, _ := money.New(1000)
 	half, _ := money.New(500)
 
-	// Two expenses, each split between Alice and Bob (2 rows per expense once joined).
 	exp1, _ := domain.NewExpense(domain.ExpenseID(uuid.NewString()), nil, "First", total, "Alice",
 		[]domain.Split{{User: "Alice", Amount: half}, {User: "Bob", Amount: half}})
 	exp2, _ := domain.NewExpense(domain.ExpenseID(uuid.NewString()), nil, "Second", total, "Alice",
@@ -159,7 +158,6 @@ func TestExpenseRepository_Pagination_MultiSplitNotTruncated(t *testing.T) {
 		t.Fatalf("failed to save exp2: %v", err)
 	}
 
-	// Limit must count expenses, not joined rows: Limit 1 returns 1 complete expense.
 	page1, err := repo.ListForUser(ctx, "Alice", domain.Page{Limit: 1})
 	if err != nil {
 		t.Fatalf("ListForUser with Limit 1 failed (expense was truncated mid-split): %v", err)
@@ -171,7 +169,6 @@ func TestExpenseRepository_Pagination_MultiSplitNotTruncated(t *testing.T) {
 		t.Fatalf("expected expense to keep all 2 splits, got %d (split set was truncated)", got)
 	}
 
-	// Limit 2 returns both expenses (4 joined rows), proving the limit is per-expense.
 	page2, err := repo.ListForUser(ctx, "Alice", domain.Page{Limit: 2})
 	if err != nil {
 		t.Fatalf("ListForUser with Limit 2 failed: %v", err)

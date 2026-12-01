@@ -19,8 +19,8 @@ func TestSimplifyDebts(t *testing.T) {
 		{
 			name: "One debtor, one creditor",
 			balances: map[UserID]int64{
-				"Alice": 1500,  // owed $15
-				"Bob":   -1500, // owes $15
+				"Alice": 1500,
+				"Bob":   -1500,
 			},
 			expected: []Transaction{
 				{From: "Bob", To: "Alice", Amount: 1500},
@@ -28,8 +28,6 @@ func TestSimplifyDebts(t *testing.T) {
 		},
 		{
 			name: "The Middleman Chain (A owes B, B owes C)",
-			// if A owes B 10, and B owes C 10...
-			// net: A is -10, B is 0, C is +10.
 			balances: map[UserID]int64{
 				"Alice":   -1000,
 				"Bob":     0,
@@ -42,9 +40,9 @@ func TestSimplifyDebts(t *testing.T) {
 		{
 			name: "Multiple debtors to one creditor",
 			balances: map[UserID]int64{
-				"Alice":   2000,  // owed $20
-				"Bob":     -1500, // owes $15
-				"Charlie": -500,  // owes $5
+				"Alice":   2000,
+				"Bob":     -1500,
+				"Charlie": -500,
 			},
 			expected: []Transaction{
 				{From: "Bob", To: "Alice", Amount: 1500},

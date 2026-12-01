@@ -15,15 +15,11 @@ func TestAuthMiddleware(t *testing.T) {
 	secret := []byte("test-secret")
 	mw := AuthMiddleware(hmacauth.New(secret))
 
-	// panics if the user_id is not injected into the context correctly
 	nextHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		userID, ok := r.Context().Value(UserIDKey).(string)
 		if !ok || userID == "" {
 			t.Errorf("expected UserID in context, got none")
 		}
-		// The authenticator normalizes the JWT subject to lower case, so an
-		// already-issued mixed-case token ("Alice") maps to the canonical
-		// identity ("alice"). This is what keeps the change non-breaking.
 		if userID != "alice" {
 			t.Errorf("expected normalized UserID 'alice', got %s", userID)
 		}

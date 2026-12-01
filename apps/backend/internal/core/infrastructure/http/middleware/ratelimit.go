@@ -76,7 +76,6 @@ func isLoopback(ip string) bool {
 	return parsed != nil && parsed.IsLoopback()
 }
 
-// clientIP extracts the client IP from X-Forwarded-For (set by Fly.io proxy) or RemoteAddr.
 func clientIP(r *http.Request) string {
 	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
 		if i := strings.Index(xff, ","); i != -1 {

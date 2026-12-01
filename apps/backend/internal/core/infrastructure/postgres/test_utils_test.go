@@ -42,7 +42,6 @@ func setupTestDB(t *testing.T) *sql.DB {
 		}
 	}
 
-	// Seed basic users needed for most tests
 	_, err = db.Exec("INSERT INTO users (id, display_name) VALUES ('Alice', 'Alice'), ('Bob', 'Bob')")
 	if err != nil {
 		t.Fatalf("failed to seed users: %v", err)

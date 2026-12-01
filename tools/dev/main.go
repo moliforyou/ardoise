@@ -155,8 +155,6 @@ func (e *env) cleanup() {
 
 func (e *env) path(rel string) string { return filepath.Join(e.root, rel) }
 
-// cmd builds a command rooted at a repo-relative dir. extraEnv entries override
-// the inherited environment; TEST_DB_URL is always cleared unless set here.
 func (e *env) cmd(dir string, extraEnv []string, name string, args ...string) *exec.Cmd {
 	c := exec.CommandContext(e.ctx, name, args...)
 	c.Dir = e.path(dir)
@@ -166,8 +164,6 @@ func (e *env) cmd(dir string, extraEnv []string, name string, args ...string) *e
 	return c
 }
 
-// exec runs a command, buffering its output and printing it only on failure
-// unless -v is set.
 func (e *env) exec(dir string, extraEnv []string, name string, args ...string) error {
 	_, err := e.output(dir, extraEnv, name, args...)
 	return err

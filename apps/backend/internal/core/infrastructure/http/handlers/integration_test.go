@@ -115,7 +115,6 @@ func doJSON(t *testing.T, client *http.Client, method, url string, body any, tok
 func TestIntegration_RegisterLoginAndMe(t *testing.T) {
 	srv := setupIntegrationServer(t)
 
-	// Register
 	resp := doJSON(t, srv.Client(), "POST", srv.URL+"/auth/register", map[string]string{
 		"id": "alice", "display_name": "Alice", "password": "pass1234",
 	}, "")
@@ -124,7 +123,6 @@ func TestIntegration_RegisterLoginAndMe(t *testing.T) {
 	}
 	resp.Body.Close()
 
-	// Login
 	resp = doJSON(t, srv.Client(), "POST", srv.URL+"/auth/login", map[string]string{
 		"id": "alice", "password": "pass1234",
 	}, "")
@@ -139,7 +137,6 @@ func TestIntegration_RegisterLoginAndMe(t *testing.T) {
 	}
 	resp.Body.Close()
 
-	// GET /users/me
 	resp = doJSON(t, srv.Client(), "GET", srv.URL+"/users/me", nil, loginBody.Token)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("GET /users/me: expected 200, got %d", resp.StatusCode)
@@ -188,7 +185,6 @@ func TestIntegration_GroupAndExpenseFlow(t *testing.T) {
 	aliceTok := register("alice2", "Alice")
 	bobTok := register("bob2", "Bob")
 
-	// Create group as Alice
 	resp := doJSON(t, srv.Client(), "POST", srv.URL+"/groups", map[string]string{"name": "Trip"}, aliceTok)
 	if resp.StatusCode != http.StatusCreated {
 		t.Fatalf("create group: expected 201, got %d", resp.StatusCode)
@@ -202,7 +198,6 @@ func TestIntegration_GroupAndExpenseFlow(t *testing.T) {
 		t.Fatal("expected group_id in response")
 	}
 
-	// Alice invites Bob — creates a pending invitation
 	resp = doJSON(t, srv.Client(), "POST",
 		fmt.Sprintf("%s/groups/%s/members", srv.URL, groupResp.GroupID),
 		map[string]string{"user_id": "bob2"}, aliceTok)
@@ -211,7 +206,6 @@ func TestIntegration_GroupAndExpenseFlow(t *testing.T) {
 		t.Fatalf("invite member: expected 200, got %d", resp.StatusCode)
 	}
 
-	// Bob lists invitations and accepts
 	resp = doJSON(t, srv.Client(), "GET", srv.URL+"/invitations", nil, bobTok)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("list invitations: expected 200, got %d", resp.StatusCode)
@@ -233,7 +227,6 @@ func TestIntegration_GroupAndExpenseFlow(t *testing.T) {
 		t.Fatalf("accept invitation: expected 200, got %d", resp.StatusCode)
 	}
 
-	// Alice posts EVEN expense — bob is now a member so this should succeed
 	resp = doJSON(t, srv.Client(), "POST", srv.URL+"/expenses", map[string]any{
 		"group_id":    groupResp.GroupID,
 		"description": "dinner",
@@ -249,7 +242,6 @@ func TestIntegration_GroupAndExpenseFlow(t *testing.T) {
 		t.Fatalf("create expense: expected 201, got %d", resp.StatusCode)
 	}
 
-	// GET /balances — should show Bob owes Alice
 	resp = doJSON(t, srv.Client(), "GET", srv.URL+"/balances", nil, aliceTok)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("GET /balances: expected 200, got %d", resp.StatusCode)
@@ -293,7 +285,6 @@ func TestIntegration_InvitationDeclineAndErrors(t *testing.T) {
 	bobTok := register("inv-bob", "Bob")
 	charlieTok := register("inv-charlie", "Charlie")
 
-	// Alice creates a group and invites Bob.
 	resp := doJSON(t, srv.Client(), "POST", srv.URL+"/groups", map[string]string{"name": "Decline Test Group"}, aliceTok)
 	var groupResp struct {
 		GroupID string `json:"group_id"`
@@ -306,7 +297,6 @@ func TestIntegration_InvitationDeclineAndErrors(t *testing.T) {
 		map[string]string{"user_id": "inv-bob"}, aliceTok)
 	resp.Body.Close()
 
-	// Bob lists his invitations.
 	resp = doJSON(t, srv.Client(), "GET", srv.URL+"/invitations", nil, bobTok)
 	var invitations []struct {
 		ID string `json:"ID"`
@@ -318,7 +308,6 @@ func TestIntegration_InvitationDeclineAndErrors(t *testing.T) {
 	}
 	invID := invitations[0].ID
 
-	// Charlie (not the invitee) cannot accept Bob's invitation → 403.
 	resp = doJSON(t, srv.Client(), "POST",
 		fmt.Sprintf("%s/invitations/%s/accept", srv.URL, invID), nil, charlieTok)
 	resp.Body.Close()
@@ -326,7 +315,6 @@ func TestIntegration_InvitationDeclineAndErrors(t *testing.T) {
 		t.Errorf("wrong actor accept: expected 403, got %d", resp.StatusCode)
 	}
 
-	// Charlie (not the invitee) cannot decline Bob's invitation → 403.
 	resp = doJSON(t, srv.Client(), "POST",
 		fmt.Sprintf("%s/invitations/%s/decline", srv.URL, invID), nil, charlieTok)
 	resp.Body.Close()
@@ -334,7 +322,6 @@ func TestIntegration_InvitationDeclineAndErrors(t *testing.T) {
 		t.Errorf("wrong actor decline: expected 403, got %d", resp.StatusCode)
 	}
 
-	// Bob declines the invitation → 200.
 	resp = doJSON(t, srv.Client(), "POST",
 		fmt.Sprintf("%s/invitations/%s/decline", srv.URL, invID), nil, bobTok)
 	resp.Body.Close()
@@ -342,7 +329,6 @@ func TestIntegration_InvitationDeclineAndErrors(t *testing.T) {
 		t.Fatalf("decline: expected 200, got %d", resp.StatusCode)
 	}
 
-	// Invitation is gone — accept on the now-deleted ID → 404.
 	resp = doJSON(t, srv.Client(), "POST",
 		fmt.Sprintf("%s/invitations/%s/accept", srv.URL, invID), nil, bobTok)
 	resp.Body.Close()
@@ -350,7 +336,6 @@ func TestIntegration_InvitationDeclineAndErrors(t *testing.T) {
 		t.Errorf("accept after decline: expected 404, got %d", resp.StatusCode)
 	}
 
-	// Bob's invitation list should now be empty.
 	resp = doJSON(t, srv.Client(), "GET", srv.URL+"/invitations", nil, bobTok)
 	var remaining []struct {
 		ID string `json:"ID"`

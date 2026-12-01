@@ -14,7 +14,6 @@
 	};
 </script>
 
-<!-- Fixed system-tray position, bottom-right -->
 <div class="fixed bottom-4 right-4 flex flex-col gap-2 z-50 pointer-events-none">
 	{#each $toastStore as toast (toast.id)}
 		<div

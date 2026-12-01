@@ -2,8 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ── Custom Properties ─────────────────────────────────────────── */
-
 :root {
 	--bevel-out:      inset -1px -1px 0 #404040, inset 1px 1px 0 #dfdfdf;
 	--bevel-in:       inset 1px 1px 0 #404040, inset -1px -1px 0 #dfdfdf;
@@ -12,8 +10,6 @@
 
 	--marquee-speed: 18s;
 }
-
-/* ── Keyframes ─────────────────────────────────────────────────── */
 
 @keyframes rainbow {
 	0%   { color: #ff0000; }
@@ -40,8 +36,6 @@
 	to   { transform: translateX(-100%); }
 }
 
-/* ── Utility Classes ───────────────────────────────────────────── */
-
 .rainbow-text {
 	animation: rainbow 2s linear infinite;
 }
@@ -50,14 +44,12 @@
 	animation: blink 1s step-start infinite;
 }
 
-/* Windows 95 teal desktop tile */
 .bg-90s-tile {
 	background-color: #008080;
 	background-image: radial-gradient(circle, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
 	background-size: 4px 4px;
 }
 
-/* Hazard stripe — used as a warning divider */
 .bg-construction {
 	background-image: repeating-linear-gradient(
 		-45deg,
@@ -68,7 +60,6 @@
 	);
 }
 
-/* 3D groove <hr> */
 .hr-groove {
 	border: none;
 	border-top: 1px solid #808080;
@@ -76,7 +67,7 @@
 	margin: 8px 0;
 }
 
-/* Scrolling marquee inner element — parent must be overflow-hidden */
+/* Parent must be overflow-hidden. */
 .marquee-inner {
 	display: inline-block;
 	white-space: nowrap;
@@ -90,8 +81,6 @@
 .pulse-glow {
 	animation: pulse-glow 1.5s ease-in-out infinite;
 }
-
-/* ── Motion Accessibility ──────────────────────────────────────── */
 
 @media (prefers-reduced-motion: reduce) {
 	.rainbow-text,
