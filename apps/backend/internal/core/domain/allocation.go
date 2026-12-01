@@ -2,7 +2,6 @@ package domain
 
 import (
 	"math"
-	"math/bits"
 
 	"ardoise/libs/shared/money"
 )
@@ -89,11 +88,10 @@ func Allocate(strategy AllocationType, totalCents int64, participants []Allocati
 
 		var distributed int64 = 0
 		for _, c := range calcs {
-			hi, lo := bits.Mul64(uint64(totalCents), uint64(c.shares))
-			if hi != 0 || lo > math.MaxInt64 {
+			if c.shares != 0 && totalCents > math.MaxInt64/c.shares {
 				return nil, ErrInvalidSplitValue
 			}
-			c.cents = int64(lo) / totalShares
+			c.cents = totalCents * c.shares / totalShares
 			distributed += c.cents
 		}
 

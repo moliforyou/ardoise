@@ -1,6 +1,7 @@
 package core_test
 
 import (
+	"errors"
 	"go/build"
 	"go/token"
 	"io/fs"
@@ -93,8 +94,12 @@ func TestArchitecture(t *testing.T) {
 			return err
 		}
 		pkg, err := build.ImportDir(dir, 0)
-		if err != nil {
+		var noGo *build.NoGoError
+		if errors.As(err, &noGo) {
 			return nil
+		}
+		if err != nil {
+			return err
 		}
 		from := layerOf(corePath + filepath.ToSlash(dir))
 		if _, ok := rules[strings.Split(from, ":")[0]]; !ok {
