@@ -56,12 +56,12 @@ func setupIntegrationServer(t *testing.T) *httptest.Server {
 	expenseRepo := postgres.NewExpenseRepository(rawDB)
 	invitationRepo := postgres.NewInvitationRepository(rawDB)
 
-	userSvc := application.NewUserService(userRepo, secret)
+	auth := hmacauth.New(secret)
+	userSvc := application.NewUserService(userRepo, auth)
 	groupSvc := application.NewGroupService(groupRepo, expenseRepo, invitationRepo, userRepo, db)
 	expenseSvc := application.NewExpenseService(expenseRepo, groupRepo, db)
 
 	h := NewAPIHandler(expenseSvc, userSvc, groupSvc)
-	auth := hmacauth.New(secret)
 
 	protected := http.NewServeMux()
 	protected.HandleFunc("GET /users/me", h.GetCurrentUser)

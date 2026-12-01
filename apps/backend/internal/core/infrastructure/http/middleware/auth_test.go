@@ -9,7 +9,6 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 
 	hmacauth "ardoise/apps/backend/internal/core/infrastructure/auth/hmac"
-	sharedjwt "ardoise/libs/shared/jwt"
 )
 
 func TestAuthMiddleware(t *testing.T) {
@@ -72,7 +71,7 @@ func TestAuthMiddleware(t *testing.T) {
 	})
 
 	t.Run("Succeeds and injects context with valid token", func(t *testing.T) {
-		tokenString, err := sharedjwt.Sign("Alice", secret)
+		tokenString, err := hmacauth.New(secret).Issue("Alice")
 		if err != nil {
 			t.Fatalf("sign: %v", err)
 		}
