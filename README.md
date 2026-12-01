@@ -4,7 +4,7 @@ An open-source expense splitting app. Track shared costs, manage groups, simplif
 
 > _"Ardoise" is French slang for a running tab — the slate a café keeps of what you owe._
 
-[![CI](https://github.com/MantaDev658/ardoise/actions/workflows/ci.yml/badge.svg)](https://github.com/MantaDev658/ardoise/actions/workflows/ci.yml)
+[![CI](https://github.com/moliforyou/ardoise/actions/workflows/ci.yml/badge.svg)](https://github.com/moliforyou/ardoise/actions/workflows/ci.yml)
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
 [![Go](https://img.shields.io/badge/Go-1.26-00ADD8.svg?logo=go&logoColor=white)](apps/backend/go.mod)
 [![SvelteKit](https://img.shields.io/badge/SvelteKit-2-FF3E00.svg?logo=svelte&logoColor=white)](apps/frontend/package.json)
@@ -91,7 +91,7 @@ Domain layer has no external dependencies. Infrastructure depends on domain, nev
 ## Getting Started
 
 ```bash
-git clone https://github.com/MantaDev658/ardoise.git
+git clone https://github.com/moliforyou/ardoise.git
 cd ardoise
 
 # Install frontend dependencies

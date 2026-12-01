@@ -35,7 +35,7 @@
 					<Button variant="default" onclick={() => goto('/register')}>REGISTER</Button>
 				</div>
 				<a
-					href="https://github.com/MantaDev658/ardoise"
+					href="https://github.com/moliforyou/ardoise"
 					class="text-xs text-win-accent underline"
 				>
 					View source on GitHub →
