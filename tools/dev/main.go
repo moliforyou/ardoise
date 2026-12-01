@@ -356,11 +356,11 @@ func e2e(e *env) error {
 	if err != nil {
 		return err
 	}
-	webPort, err := freePort()
+	web, err := e.startWeb(api)
 	if err != nil {
 		return err
 	}
-	return e.exec("apps/frontend", []string{"CI=1", "API_URL=" + api, "WEB_PORT=" + strconv.Itoa(webPort)},
+	return e.exec("apps/frontend", []string{"CI=1", "API_URL=" + api, "WEB_URL=" + web},
 		"bunx", "playwright", "test", "--reporter=line")
 }
 
@@ -373,19 +373,36 @@ func (e *env) startAPI(dbURL string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	logPath := e.path(".cache/api.log")
-	logFile, err := os.Create(logPath)
-	if err != nil {
-		return "", err
-	}
-	c := e.cmd(".", []string{
+	return e.startServer("api", ".", "/health", port, []string{
 		"DATABASE_URL=" + dbURL,
 		"JWT_SECRET=verify-only-secret",
 		"CORS_ORIGIN=*",
 		"PORT=" + strconv.Itoa(port),
 		"WEB_DIR=" + e.path(".cache/no-web"),
 	}, bin)
+}
+
+func (e *env) startWeb(apiURL string) (string, error) {
+	port, err := freePort()
+	if err != nil {
+		return "", err
+	}
+	return e.startServer("web", "apps/frontend", "/", port, []string{"API_URL=" + apiURL},
+		"bun", "run", "dev", "--host", "127.0.0.1", "--port", strconv.Itoa(port), "--strictPort")
+}
+
+// startServer runs a server in its own process group until this process exits
+// and returns its base URL once GET readyPath answers 200. Each probe has its
+// own timeout because a request sent while Vite 8 is still starting can hang.
+func (e *env) startServer(name, dir, readyPath string, port int, env []string, bin string, args ...string) (string, error) {
+	logPath := e.path(".cache/" + name + ".log")
+	logFile, err := os.Create(logPath)
+	if err != nil {
+		return "", err
+	}
+	c := e.cmd(dir, env, bin, args...)
 	c.Stdout, c.Stderr = logFile, logFile
+	c.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	if err := c.Start(); err != nil {
 		return "", err
 	}
@@ -393,25 +410,26 @@ func (e *env) startAPI(dbURL string) (string, error) {
 	exited := make(chan struct{})
 	go func() { exitErr = c.Wait(); close(exited) }()
 	e.cleanups = append(e.cleanups, func() {
-		_ = c.Process.Signal(os.Interrupt)
+		_ = syscall.Kill(-c.Process.Pid, syscall.SIGINT)
 		select {
 		case <-exited:
 		case <-time.After(5 * time.Second):
-			_ = c.Process.Kill()
+			_ = syscall.Kill(-c.Process.Pid, syscall.SIGKILL)
 		}
 		_ = logFile.Close()
 	})
 
 	base := "http://127.0.0.1:" + strconv.Itoa(port)
-	deadline := time.Now().Add(30 * time.Second)
+	probe := http.Client{Timeout: time.Second}
+	deadline := time.Now().Add(60 * time.Second)
 	for time.Now().Before(deadline) {
 		select {
 		case <-exited:
 			log, _ := os.ReadFile(logPath)
-			return "", fmt.Errorf("API exited before becoming healthy: %w\n%s", exitErr, log)
+			return "", fmt.Errorf("%s exited before becoming ready: %w\n%s", name, exitErr, log)
 		default:
 		}
-		if resp, err := http.Get(base + "/health"); err == nil {
+		if resp, err := probe.Get(base + readyPath); err == nil {
 			resp.Body.Close()
 			if resp.StatusCode == http.StatusOK {
 				return base, nil
@@ -419,7 +437,7 @@ func (e *env) startAPI(dbURL string) (string, error) {
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
-	return "", fmt.Errorf("API not healthy after 30s; log at %s", logPath)
+	return "", fmt.Errorf("%s not ready after 60s; log at %s", name, logPath)
 }
 
 type postgres struct {
