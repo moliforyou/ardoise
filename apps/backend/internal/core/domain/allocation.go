@@ -2,6 +2,7 @@ package domain
 
 import (
 	"math"
+	"math/bits"
 
 	"ardoise/libs/shared/money"
 )
@@ -16,6 +17,9 @@ const (
 	AllocationTypeShares     AllocationType = "SHARES"
 )
 
+// maxAllocationValue bounds a split value so share and percentage arithmetic stays inside int64.
+const maxAllocationValue = 1e15
+
 // AllocationInput is the per-participant data passed to Allocate.
 type AllocationInput struct {
 	UserID UserID
@@ -26,6 +30,14 @@ type AllocationInput struct {
 func Allocate(strategy AllocationType, totalCents int64, participants []AllocationInput) ([]Split, error) {
 	if len(participants) == 0 {
 		return nil, ErrParticipantNotFound
+	}
+	if totalCents < 0 {
+		return nil, ErrInvalidTotal
+	}
+	for _, p := range participants {
+		if !(p.Value >= 0 && p.Value <= maxAllocationValue) {
+			return nil, ErrInvalidSplitValue
+		}
 	}
 
 	var result []Split
@@ -77,7 +89,11 @@ func Allocate(strategy AllocationType, totalCents int64, participants []Allocati
 
 		var distributed int64 = 0
 		for _, c := range calcs {
-			c.cents = (totalCents * c.shares) / totalShares
+			hi, lo := bits.Mul64(uint64(totalCents), uint64(c.shares))
+			if hi != 0 || lo > math.MaxInt64 {
+				return nil, ErrInvalidSplitValue
+			}
+			c.cents = int64(lo) / totalShares
 			distributed += c.cents
 		}
 
