@@ -215,7 +215,7 @@ func (e *env) tool(name string) (string, error) {
 }
 
 func checkFmt(e *env) error {
-	out, err := e.output(".", nil, "gofmt", "-l", "apps/backend", "libs/shared", "tools", "infra")
+	out, err := e.output(".", nil, "gofmt", "-l", "apps/backend", "libs/shared", "tools")
 	if err != nil {
 		return err
 	}

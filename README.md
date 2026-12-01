@@ -19,7 +19,6 @@ apps/backend/        Go API. cmd/api is the server; internal/core holds the app.
 apps/frontend/       SvelteKit single-page app, built to static files.
 libs/shared/money/   Integer-cents money type used by the backend.
 tools/dev/           The command that runs every check and the local stack.
-infra/               Pulumi program for a Neon database and a Fly.io app.
 ```
 
 The Go modules `apps/backend` and `libs/shared` share the workspace in `go.work`. The `tools` module has its own `go.work` so its pinned tools stay out of the backend's dependency graph.
