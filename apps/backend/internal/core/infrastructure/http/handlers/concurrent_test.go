@@ -10,12 +10,8 @@ import (
 	hmacauth "ardoise/apps/backend/internal/core/infrastructure/auth/hmac"
 	"ardoise/apps/backend/internal/core/infrastructure/http/middleware"
 	"ardoise/apps/backend/internal/core/mocks"
-	sharedjwt "ardoise/libs/shared/jwt"
 )
 
-// makeConcurrentTestServer builds a live httptest.Server backed by the full handler
-// stack — real AuthMiddleware, real JWT validation — so the race detector exercises
-// the actual request path under concurrent load.
 func makeConcurrentTestServer(t *testing.T) (server *httptest.Server, bearerToken string) {
 	t.Helper()
 	const secret = "test-secret"
@@ -34,7 +30,7 @@ func makeConcurrentTestServer(t *testing.T) (server *httptest.Server, bearerToke
 	mux := http.NewServeMux()
 	mux.Handle("/", middleware.AuthMiddleware(hmacauth.New([]byte(secret)))(protected))
 
-	tok, err := sharedjwt.Sign("Alice", []byte(secret))
+	tok, err := hmacauth.New([]byte(secret)).Issue("Alice")
 	if err != nil {
 		t.Fatalf("failed to sign test token: %v", err)
 	}

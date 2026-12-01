@@ -8,10 +8,6 @@ import (
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi/config"
 )
 
-// main provisions:
-//   - A Neon serverless Postgres project (replaces docker-compose postgres)
-//   - A Fly.io app with secrets wired from Pulumi config
-//
 // Usage:
 //
 //	cd infra
@@ -21,7 +17,6 @@ func main() {
 	pulumi.Run(func(ctx *pulumi.Context) error {
 		cfg := config.New(ctx, "")
 
-		// --- Neon (serverless Postgres) ---
 		// Neon connection strings include sslmode=require by default.
 		project, err := neonsdk.NewProject(ctx, "ardoise", &neonsdk.ProjectArgs{
 			Name:      pulumi.StringInput(pulumi.String("ardoise")),
@@ -32,7 +27,6 @@ func main() {
 			return err
 		}
 
-		// --- Fly.io app ---
 		app, err := flysdk.NewApp(ctx, "ardoise-api", &flysdk.AppArgs{
 			Name: pulumi.String("ardoise-api"),
 		})

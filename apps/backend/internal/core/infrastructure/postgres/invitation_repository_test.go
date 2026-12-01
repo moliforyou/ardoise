@@ -95,10 +95,10 @@ func TestInvitationRepository_Save_DuplicateReturnsErrAlreadyInvited(t *testing.
 	}
 
 	inv2 := domain.Invitation{
-		ID:        uuid.NewString(), // different invitation ID
+		ID:        uuid.NewString(),
 		GroupID:   gID,
 		InviterID: "Alice",
-		InviteeID: "Bob", // same group + invitee
+		InviteeID: "Bob",
 	}
 	err := invRepo.Save(ctx, inv2)
 	if !errors.Is(err, domain.ErrAlreadyInvited) {
@@ -114,12 +114,11 @@ func TestInvitationRepository_GetPendingForUser(t *testing.T) {
 	invRepo := NewInvitationRepository(db)
 	ctx := context.Background()
 
-	// Create two groups, invite Bob to both; invite Alice to one (should not appear in Bob's list).
 	gID1 := domain.GroupID(uuid.NewString())
 	gID2 := domain.GroupID(uuid.NewString())
 	g1, _ := domain.NewGroup(gID1, "Group One", "Alice")
 	g2, _ := domain.NewGroup(gID2, "Group Two", "Alice")
-	_ = g2.AddMember("Bob") // Bob is a member of g2 already but we'll still invite to test isolation
+	_ = g2.AddMember("Bob")
 	for _, g := range []*domain.Group{g1, g2} {
 		if err := gRepo.Save(ctx, g); err != nil {
 			t.Fatalf("failed to save group: %v", err)
@@ -142,7 +141,6 @@ func TestInvitationRepository_GetPendingForUser(t *testing.T) {
 		t.Fatalf("expected 2 pending invitations for Bob, got %d", len(pending))
 	}
 
-	// GroupName should be populated via JOIN
 	names := map[string]bool{pending[0].GroupName: true, pending[1].GroupName: true}
 	if !names["Group One"] || !names["Group Two"] {
 		t.Errorf("unexpected group names: %v", names)

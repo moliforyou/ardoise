@@ -1,24 +1,22 @@
-// Matches backend domain.User (no json tags — Go uses field names directly)
+// PascalCase fields mirror Go structs that have no json tags.
+
 export interface User {
 	ID: string;
 	DisplayName: string;
 	IsActive: boolean;
 }
 
-// Matches backend domain.Group (no json tags)
 export interface Group {
 	ID: string;
 	Name: string;
-	Members: string[]; // array of UserIDs
+	Members: string[];
 }
 
-// Matches backend domain.FriendBalance (no json tags)
 export interface FriendBalance {
 	FriendID: string;
 	NetCents: number; // positive = they owe you, negative = you owe them
 }
 
-// Matches backend domain.Transaction (no json tags)
 export interface SettlementSuggestion {
 	From: string;
 	To: string;
@@ -30,7 +28,6 @@ export interface ExpenseSplit {
 	amount_cents: number;
 }
 
-// Matches inline expenseItem struct in ListExpenses handler
 export interface ExpenseItem {
 	id: string;
 	group_id?: string;
@@ -41,30 +38,25 @@ export interface ExpenseItem {
 	splits: ExpenseSplit[];
 }
 
-// GET /balances response
 export interface BalancesResponse {
 	net_balances: Record<string, number>;
 	suggested_settlements: SettlementSuggestion[];
 }
 
-// Paginated list response (GET /expenses)
 export interface Paginated<T> {
 	data: T[];
 	next_cursor: string;
 }
 
-// POST /auth/login response
 export interface LoginResponse {
 	token: string;
 }
 
-// POST /groups response
 export interface CreateGroupResponse {
 	status: string;
 	group_id: string;
 }
 
-// Matches backend domain.Invitation (no json tags)
 export interface Invitation {
 	ID: string;
 	GroupID: string;

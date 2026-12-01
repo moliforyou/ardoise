@@ -13,13 +13,12 @@ func (m *MockTransactor) RunInTx(ctx context.Context, fn func(context.Context) e
 	if m.RunInTxFunc != nil {
 		return m.RunInTxFunc(ctx, fn)
 	}
-	return fn(ctx) // default: execute fn directly, no real transaction
+	return fn(ctx)
 }
 
 type MockExpenseRepo struct {
 	SaveFunc                    func(ctx context.Context, expense *domain.Expense) error
 	GetByIDFunc                 func(ctx context.Context, id domain.ExpenseID) (*domain.Expense, error)
-	ListAllFunc                 func(ctx context.Context, page domain.Page) ([]*domain.Expense, error)
 	ListForUserFunc             func(ctx context.Context, userID domain.UserID, page domain.Page) ([]*domain.Expense, error)
 	ListByGroupFunc             func(ctx context.Context, groupID domain.GroupID, page domain.Page) ([]*domain.Expense, error)
 	GetFriendBalanceSummaryFunc func(ctx context.Context, userID domain.UserID) ([]domain.FriendBalance, error)
@@ -39,13 +38,6 @@ func (m *MockExpenseRepo) GetByID(ctx context.Context, id domain.ExpenseID) (*do
 		return m.GetByIDFunc(ctx, id)
 	}
 	return nil, domain.ErrExpenseNotFound
-}
-
-func (m *MockExpenseRepo) ListAll(ctx context.Context, page domain.Page) ([]*domain.Expense, error) {
-	if m.ListAllFunc != nil {
-		return m.ListAllFunc(ctx, page)
-	}
-	return []*domain.Expense{}, nil
 }
 
 func (m *MockExpenseRepo) ListForUser(ctx context.Context, userID domain.UserID, page domain.Page) ([]*domain.Expense, error) {
@@ -234,4 +226,10 @@ func (m *MockGroupRepo) LockGroup(ctx context.Context, id domain.GroupID) error 
 		return m.LockGroupFunc(ctx, id)
 	}
 	return nil
+}
+
+type MockTokenIssuer struct{}
+
+func (MockTokenIssuer) Issue(userID domain.UserID) (string, error) {
+	return "token-for-" + string(userID), nil
 }

@@ -6,7 +6,6 @@ import (
 )
 
 func TestAllocate_Equal(t *testing.T) {
-	// $10.00 split 3 ways. Should be $3.34, $3.33, $3.33
 	inputs := []AllocationInput{
 		{UserID: "Alice"}, {UserID: "Bob"}, {UserID: "Charlie"},
 	}
@@ -37,7 +36,6 @@ func TestAllocate_Percentage(t *testing.T) {
 	})
 
 	t.Run("fractional percentages summing to 100 are accepted", func(t *testing.T) {
-		// 33.33 + 33.33 + 33.34 = 100.00 — previously rejected due to float64 truncation
 		inputs := []AllocationInput{
 			{UserID: "Alice", Value: 33.33},
 			{UserID: "Bob", Value: 33.33},

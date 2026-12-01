@@ -18,7 +18,7 @@ func TestUserService_RegisterUser_DuplicateUsername(t *testing.T) {
 			return domain.ErrUserAlreadyExists
 		},
 	}
-	service := NewUserService(repo, []byte("test-secret"))
+	service := NewUserService(repo, mocks.MockTokenIssuer{})
 
 	err := service.RegisterUser(context.Background(), "alice", "Alice", "password")
 	if !errors.Is(err, domain.ErrUserAlreadyExists) {
@@ -27,7 +27,6 @@ func TestUserService_RegisterUser_DuplicateUsername(t *testing.T) {
 }
 
 func TestUserService_Auth(t *testing.T) {
-	secret := []byte("test-secret")
 
 	t.Run("RegisterUser hashes password securely", func(t *testing.T) {
 		var savedHash string
@@ -37,7 +36,7 @@ func TestUserService_Auth(t *testing.T) {
 				return nil
 			},
 		}
-		service := NewUserService(repo, secret)
+		service := NewUserService(repo, mocks.MockTokenIssuer{})
 
 		err := service.RegisterUser(context.Background(), "Alice", "Alice S.", "my-password")
 		if err != nil {
@@ -48,7 +47,6 @@ func TestUserService_Auth(t *testing.T) {
 			t.Error("expected password to be hashed, but it was stored as plain text or empty")
 		}
 
-		// verify it's a valid bcrypt hash
 		if err := bcrypt.CompareHashAndPassword([]byte(savedHash), []byte("my-password")); err != nil {
 			t.Error("stored hash does not match input password")
 		}
@@ -56,14 +54,14 @@ func TestUserService_Auth(t *testing.T) {
 
 	t.Run("RegisterUser rejects password over 72 bytes", func(t *testing.T) {
 		repo := &mocks.MockUserRepo{}
-		service := NewUserService(repo, secret)
+		service := NewUserService(repo, mocks.MockTokenIssuer{})
 		err := service.RegisterUser(context.Background(), "Alice", "Alice S.", strings.Repeat("a", 73))
 		if !errors.Is(err, domain.ErrPasswordTooLong) {
 			t.Errorf("expected ErrPasswordTooLong, got %v", err)
 		}
 	})
 
-	t.Run("LoginUser returns valid JWT", func(t *testing.T) {
+	t.Run("LoginUser returns the issued token", func(t *testing.T) {
 		hash, _ := bcrypt.GenerateFromPassword([]byte("correct-password"), bcrypt.DefaultCost)
 		repo := &mocks.MockUserRepo{
 			GetByIDFunc: func(ctx context.Context, id domain.UserID) (*domain.User, error) {
@@ -74,7 +72,7 @@ func TestUserService_Auth(t *testing.T) {
 				}, nil
 			},
 		}
-		service := NewUserService(repo, secret)
+		service := NewUserService(repo, mocks.MockTokenIssuer{})
 
 		_, err := service.LoginUser(context.Background(), "Alice", "wrong-password")
 		if !errors.Is(err, domain.ErrInvalidCredentials) {
@@ -85,20 +83,19 @@ func TestUserService_Auth(t *testing.T) {
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
-		if len(strings.Split(token, ".")) != 3 {
-			t.Error("expected a valid 3-part JWT string")
+		if token != "token-for-Alice" {
+			t.Errorf("expected the issued token for Alice, got %q", token)
 		}
 	})
 }
 
 func TestUserService_ListUsers(t *testing.T) {
-	secret := []byte("test-secret")
 	repo := &mocks.MockUserRepo{
 		ListAllFunc: func(ctx context.Context) ([]domain.User, error) {
 			return []domain.User{{ID: "Alice", DisplayName: "Alice"}}, nil
 		},
 	}
-	service := NewUserService(repo, secret)
+	service := NewUserService(repo, mocks.MockTokenIssuer{})
 
 	users, err := service.ListUsers(context.Background())
 	if err != nil {
@@ -115,7 +112,7 @@ func TestUserService_UpdateUser(t *testing.T) {
 			return nil
 		},
 	}
-	service := NewUserService(repo, []byte("test-secret"))
+	service := NewUserService(repo, mocks.MockTokenIssuer{})
 
 	t.Run("Fails with empty name", func(t *testing.T) {
 		err := service.UpdateUser(context.Background(), "Alice", "")
@@ -138,7 +135,7 @@ func TestUserService_DeleteUser(t *testing.T) {
 			return nil
 		},
 	}
-	service := NewUserService(repo, []byte("test-secret"))
+	service := NewUserService(repo, mocks.MockTokenIssuer{})
 
 	err := service.DeleteUser(context.Background(), "Alice")
 	if err != nil {
@@ -158,7 +155,7 @@ func TestUserService_ChangePassword(t *testing.T) {
 		}
 	}
 
-	service := NewUserService(makeRepo(), []byte("test-secret"))
+	service := NewUserService(makeRepo(), mocks.MockTokenIssuer{})
 
 	t.Run("rejects password shorter than 8 chars", func(t *testing.T) {
 		err := service.ChangePassword(context.Background(), "Alice", currentPlain, "short")
@@ -195,7 +192,7 @@ func TestUserService_ChangePassword(t *testing.T) {
 			storedHash = h
 			return nil
 		}
-		svc := NewUserService(repo, []byte("test-secret"))
+		svc := NewUserService(repo, mocks.MockTokenIssuer{})
 
 		err := svc.ChangePassword(context.Background(), "Alice", currentPlain, "newpassword123")
 		if err != nil {
@@ -211,7 +208,6 @@ func TestUserService_ChangePassword(t *testing.T) {
 }
 
 func TestUserService_NormalizesUsername(t *testing.T) {
-	secret := []byte("test-secret")
 
 	t.Run("RegisterUser stores the username in lower case", func(t *testing.T) {
 		var saved domain.UserID
@@ -221,7 +217,7 @@ func TestUserService_NormalizesUsername(t *testing.T) {
 				return nil
 			},
 		}
-		service := NewUserService(repo, secret)
+		service := NewUserService(repo, mocks.MockTokenIssuer{})
 
 		if err := service.RegisterUser(context.Background(), "Alice", "Alice", "password"); err != nil {
 			t.Fatalf("unexpected error: %v", err)
@@ -240,7 +236,7 @@ func TestUserService_NormalizesUsername(t *testing.T) {
 				return &domain.User{ID: id, IsActive: true, PasswordHash: string(hash)}, nil
 			},
 		}
-		service := NewUserService(repo, secret)
+		service := NewUserService(repo, mocks.MockTokenIssuer{})
 
 		if _, err := service.LoginUser(context.Background(), "ALICE", "pw"); err != nil {
 			t.Fatalf("unexpected error: %v", err)

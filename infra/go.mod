@@ -1,6 +1,6 @@
 module ardoise/infra
 
-go 1.26.1
+go 1.26.11
 
 require (
 	github.com/kislerdm/pulumi-neon/sdk v0.3.0

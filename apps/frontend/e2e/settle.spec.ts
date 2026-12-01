@@ -22,7 +22,6 @@ test('settle up records a payment and shows success toast', async ({ page }) => 
 	const recipient = uniqueUser();
 	const payer = uniqueUser();
 
-	// Register both users and put them in a group together
 	await registerViaApi(recipient);
 	await register(page, payer);
 	const token = await loginViaApi(payer);
@@ -31,13 +30,10 @@ test('settle up records a payment and shows success toast', async ({ page }) => 
 
 	await page.goto('/settle');
 
-	// Wait for the select to become enabled (loading done)
 	await expect(page.locator('#settle-receiver')).toBeEnabled({ timeout: 15_000 });
 
-	// Select the recipient by their username (user ID)
 	await page.locator('#settle-receiver').selectOption({ value: recipient.id });
 
-	// Enter amount and submit
 	await page.fill('#settle-amount', '25.00');
 	await page.getByRole('button', { name: 'SETTLE UP' }).click();
 
@@ -57,10 +53,8 @@ test('settle form validates missing recipient', async ({ page }) => {
 
 	await page.goto('/settle');
 
-	// Wait for the form to be visible and enabled
 	await expect(page.locator('#settle-amount')).toBeEnabled({ timeout: 15_000 });
 
-	// Submit without filling in a recipient
 	await page.fill('#settle-amount', '10.00');
 	await page.getByRole('button', { name: 'SETTLE UP' }).click();
 

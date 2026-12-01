@@ -28,6 +28,8 @@ type config struct {
 	jwtSecret  string
 	corsOrigin string
 	port       string
+
+	clientIPHeader string
 }
 
 func loadConfig() config {
@@ -37,6 +39,8 @@ func loadConfig() config {
 		jwtSecret:  mustEnv("JWT_SECRET"),
 		corsOrigin: envOr("CORS_ORIGIN", "*"),
 		port:       ":" + envOr("PORT", "8080"),
+
+		clientIPHeader: os.Getenv("CLIENT_IP_HEADER"),
 	}
 }
 
@@ -98,7 +102,8 @@ func run() error {
 	expenseRepo := postgres.NewExpenseRepository(rawDB)
 	invitationRepo := postgres.NewInvitationRepository(rawDB)
 
-	userService := application.NewUserService(userRepo, []byte(cfg.jwtSecret))
+	auth := hmacauth.New([]byte(cfg.jwtSecret))
+	userService := application.NewUserService(userRepo, auth)
 	groupService := application.NewGroupService(groupRepo, expenseRepo, invitationRepo, userRepo, db)
 	expenseService := application.NewExpenseService(expenseRepo, groupRepo, db)
 
@@ -131,8 +136,7 @@ func run() error {
 	protected.HandleFunc("POST /api/invitations/{id}/accept", h.AcceptInvitation)
 	protected.HandleFunc("POST /api/invitations/{id}/decline", h.DeclineInvitation)
 
-	auth := hmacauth.New([]byte(cfg.jwtSecret))
-	authLimiter := middleware.NewRateLimiter(10, time.Minute)
+	authLimiter := middleware.NewRateLimiter(10, time.Minute, cfg.clientIPHeader)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {

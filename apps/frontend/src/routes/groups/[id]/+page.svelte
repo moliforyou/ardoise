@@ -23,39 +23,30 @@
 
 	type Tab = 'members' | 'expenses' | 'balances';
 
-	// ── Route ────────────────────────────────────────────────────────
 	const groupID = $derived($page.params.id ?? '');
 
-	// ── Data ─────────────────────────────────────────────────────────
 	let group = $state<Group | null>(null);
 	let allUsers = $state<User[]>([]);
 	let expenses = $state<ExpenseItem[]>([]);
 
-	// ── UI ───────────────────────────────────────────────────────────
 	let loading = $state(true);
 	let tab = $state<Tab>('members');
 	let addMemberSearch = $state('');
 	let addingMember = $state(false);
 
-	// ── Rename ───────────────────────────────────────────────────────
 	let renamingGroup = $state(false);
 	let newGroupName = $state('');
 	let renaming = $state(false);
 
-	// ── Delete ───────────────────────────────────────────────────────
 	let deletingGroup = $state(false);
 
-	// ── Leave ────────────────────────────────────────────────────────
 	let leavingGroup = $state(false);
 
-	// ── Expense pagination ────────────────────────────────────────────
 	let expenseNextCursor = $state('');
 	let expenseCursorStack = $state<string[]>([]);
 
-	// ── Derived ──────────────────────────────────────────────────────
 	const userByID = $derived(Object.fromEntries((allUsers ?? []).map((u) => [u.ID, u])));
 
-	// ── Load ─────────────────────────────────────────────────────────
 	let mounted = true;
 	onDestroy(() => { mounted = false; });
 
@@ -110,7 +101,6 @@
 		loadExpenses(cursor);
 	}
 
-	// ── Members ───────────────────────────────────────────────────────
 	async function handleAddMember() {
 		const trimmed = addMemberSearch.trim();
 		if (!trimmed || addingMember) return;
@@ -138,7 +128,6 @@
 		}
 	}
 
-	// ── Rename group ──────────────────────────────────────────────────
 	function startRename() {
 		newGroupName = group?.Name ?? '';
 		renamingGroup = true;
@@ -160,7 +149,6 @@
 		}
 	}
 
-	// ── Leave group ───────────────────────────────────────────────────
 	async function handleLeaveGroup() {
 		if (!confirm(`Leave "${group?.Name}"?`)) return;
 		leavingGroup = true;
@@ -174,7 +162,6 @@
 		}
 	}
 
-	// ── Delete group ──────────────────────────────────────────────────
 	async function handleDeleteGroup() {
 		if (!confirm(`Delete "${group?.Name}"? This cannot be undone.`)) return;
 		deletingGroup = true;
@@ -188,7 +175,6 @@
 		}
 	}
 
-	// ── Expenses ──────────────────────────────────────────────────────
 	async function handleDeleteExpense(id: string) {
 		if (!confirm('Delete this expense?')) return;
 		try {
@@ -200,7 +186,6 @@
 		}
 	}
 
-	// ── Balances ──────────────────────────────────────────────────────
 	let balances = $state<BalancesResponse | null>(null);
 
 	async function loadBalances() {
@@ -222,7 +207,6 @@
 	<p class="font-system text-white text-sm">Group not found or you are not a member.</p>
 {:else}
 	<Window title={group.Name}>
-		<!-- Tab bar -->
 		<div class="flex gap-0 -mx-2 -mt-2 sm:-mx-4 sm:-mt-4 mb-4 overflow-x-auto">
 			{#each (['members', 'balances', 'expenses'] as Tab[]) as t}
 				<button
@@ -236,7 +220,6 @@
 			{/each}
 		</div>
 
-		<!-- Members tab -->
 		{#if tab === 'members'}
 			<div class="flex flex-col gap-2 font-system text-sm">
 				{#each group.Members as memberID, i}
@@ -266,7 +249,6 @@
 
 				<HRule class="mt-2" />
 
-				<!-- Group actions -->
 				{#if renamingGroup}
 					<div class="flex gap-2 items-center mt-1">
 						<Input bind:value={newGroupName} placeholder="New name…" class="flex-1" />
@@ -288,7 +270,6 @@
 				{/if}
 			</div>
 
-		<!-- Expenses tab -->
 		{:else if tab === 'expenses'}
 			{#if !expenses.length}
 				<p class="font-system text-sm text-win-dark">No expenses in this group yet.</p>
@@ -325,12 +306,10 @@
 				</div>
 			{/if}
 
-		<!-- Balances tab -->
 		{:else if tab === 'balances'}
 			{#if !balances}
 				<p class="font-system text-sm animate-pulse">Loading…</p>
 			{:else}
-				<!-- Net balances -->
 				<p class="font-system text-xs font-bold uppercase mb-1">Net Balances</p>
 				{#if Object.keys(balances.net_balances).length === 0}
 					<p class="font-system text-sm text-win-dark">No balances — group is settled up.</p>
@@ -350,7 +329,6 @@
 					</table>
 				{/if}
 
-				<!-- Suggested transfers -->
 				<p class="font-system text-xs font-bold uppercase mb-1">Suggested Transfers</p>
 				{#if !balances.suggested_settlements?.length}
 					<p class="font-system text-sm text-win-dark">Nothing to settle — everyone is even.</p>

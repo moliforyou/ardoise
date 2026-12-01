@@ -22,6 +22,9 @@ func setupTestDB(t *testing.T) *sql.DB {
 	if err != nil {
 		t.Fatalf("failed to connect to test db: %v", err)
 	}
+	if err = RunMigrations(db); err != nil {
+		t.Fatalf("run migrations: %v", err)
+	}
 
 	// Clean all tables in reverse FK dependency order so no constraint blocks
 	// the user delete (expenses.payer_id → users has no ON DELETE CASCADE).
@@ -39,7 +42,6 @@ func setupTestDB(t *testing.T) *sql.DB {
 		}
 	}
 
-	// Seed basic users needed for most tests
 	_, err = db.Exec("INSERT INTO users (id, display_name) VALUES ('Alice', 'Alice'), ('Bob', 'Bob')")
 	if err != nil {
 		t.Fatalf("failed to seed users: %v", err)

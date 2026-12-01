@@ -69,7 +69,7 @@ func (h *APIHandler) ListFriends(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	if err := json.NewEncoder(w).Encode(friends); err != nil {
+	if err := json.NewEncoder(w).Encode(toUserResponses(friends)); err != nil {
 		return
 	}
 }
@@ -87,7 +87,7 @@ func (h *APIHandler) GetCurrentUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(user)
+	_ = json.NewEncoder(w).Encode(toUserResponse(*user))
 }
 
 // GET /users
@@ -99,7 +99,7 @@ func (h *APIHandler) ListUsers(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	if err := json.NewEncoder(w).Encode(users); err != nil {
+	if err := json.NewEncoder(w).Encode(toUserResponses(users)); err != nil {
 		return
 	}
 }
@@ -155,7 +155,6 @@ func (h *APIHandler) DeleteUser(w http.ResponseWriter, r *http.Request) {
 func (h *APIHandler) ChangePassword(w http.ResponseWriter, r *http.Request) {
 	targetID := domain.NormalizeUsername(r.PathValue("id"))
 
-	// Enforce self-only: the caller may only change their own password.
 	callerID, err := getAuthUserID(r)
 	if err != nil || callerID != targetID {
 		http.Error(w, domain.ErrUnauthorized.Error(), http.StatusForbidden)
@@ -183,4 +182,22 @@ func (h *APIHandler) ChangePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusOK)
+}
+
+type userResponse struct {
+	ID          domain.UserID
+	DisplayName string
+	IsActive    bool
+}
+
+func toUserResponse(u domain.User) userResponse {
+	return userResponse{ID: u.ID, DisplayName: u.DisplayName, IsActive: u.IsActive}
+}
+
+func toUserResponses(users []domain.User) []userResponse {
+	out := make([]userResponse, len(users))
+	for i, u := range users {
+		out[i] = toUserResponse(u)
+	}
+	return out
 }

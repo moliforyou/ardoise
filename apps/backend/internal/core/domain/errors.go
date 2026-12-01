@@ -2,15 +2,14 @@ package domain
 
 import "errors"
 
-// --- Allocation Errors ---
 var (
 	ErrParticipantNotFound       = errors.New("must have at least one participant")
 	ErrInvalidPercentages        = errors.New("percentages must sum to exactly 100.00")
 	ErrInvalidNumberOfShares     = errors.New("total shares must be greater than zero")
 	ErrInvalidAllocationStrategy = errors.New("unknown allocation strategy")
+	ErrInvalidSplitValue         = errors.New("split values must be non-negative and at most 1e15")
 )
 
-// --- Expense & Settlement Errors ---
 var (
 	ErrExpenseNotFound         = errors.New("expense not found")
 	ErrInvalidTotal            = errors.New("invalid total amount")
@@ -21,7 +20,6 @@ var (
 	ErrNoSplits                = errors.New("an expense must have at least one split")
 )
 
-// --- Group Errors ---
 var (
 	ErrGroupNotFound      = errors.New("group not found")
 	ErrUserNotInGroup     = errors.New("user is not a member of the group")
@@ -30,7 +28,6 @@ var (
 	ErrOutstandingBalance = errors.New("cannot remove user with an outstanding balance")
 )
 
-// --- User Errors ---
 var (
 	ErrUserNotFound       = errors.New("user not found or inactive")
 	ErrUserAlreadyExists  = errors.New("username already taken")
@@ -43,7 +40,6 @@ var (
 	ErrSamePassword       = errors.New("new password must differ from the current password")
 )
 
-// --- Invitation Errors ---
 var (
 	ErrInvitationNotFound = errors.New("invitation not found")
 	ErrAlreadyInvited     = errors.New("user already has a pending invitation to this group")

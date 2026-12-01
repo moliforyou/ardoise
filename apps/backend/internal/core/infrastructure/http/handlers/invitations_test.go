@@ -14,8 +14,6 @@ import (
 	"ardoise/apps/backend/internal/core/mocks"
 )
 
-// newHandlerWithInvitationRepo builds an APIHandler whose GroupService uses
-// a custom invitation repo, letting invitation-handler tests control service behaviour.
 func newHandlerWithInvitationRepo(invRepo *mocks.MockInvitationRepo) *APIHandler {
 	tx := &mocks.MockTransactor{}
 	gRepo := &mocks.MockGroupRepo{
@@ -25,7 +23,7 @@ func newHandlerWithInvitationRepo(invRepo *mocks.MockInvitationRepo) *APIHandler
 	}
 	gs := application.NewGroupService(gRepo, &mocks.MockExpenseRepo{}, invRepo, &mocks.MockUserRepo{}, tx)
 	es := application.NewExpenseService(&mocks.MockExpenseRepo{}, gRepo, tx)
-	us := application.NewUserService(&mocks.MockUserRepo{}, []byte("test-secret"))
+	us := application.NewUserService(&mocks.MockUserRepo{}, mocks.MockTokenIssuer{})
 	return NewAPIHandler(es, us, gs)
 }
 

@@ -2,7 +2,6 @@ package handlers
 
 import (
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -38,15 +37,14 @@ func decodeJSON[T any](w http.ResponseWriter, r *http.Request) (T, error) {
 	return body, nil
 }
 
-// validateAndDecode decodes the request body into T and calls T.Validate().
-// T must implement interface{ Validate() error }.
 func validateAndDecode[T interface{ Validate() error }](w http.ResponseWriter, r *http.Request) (T, error) {
 	cmd, err := decodeJSON[T](w, r)
 	if err != nil {
 		return cmd, err
 	}
 	if err := cmd.Validate(); err != nil {
-		http.Error(w, fmt.Sprintf(`{"error": "%s"}`, err.Error()), http.StatusBadRequest)
+		body, _ := json.Marshal(map[string]string{"error": err.Error()})
+		http.Error(w, string(body), http.StatusBadRequest)
 		return cmd, err
 	}
 	return cmd, nil
@@ -60,9 +58,6 @@ func getAuthUserID(r *http.Request) (string, error) {
 	return id, nil
 }
 
-// parsePage reads optional ?limit=N&cursor=<timestamp>|<id> query params.
-// The cursor is a composite of RFC3339Nano timestamp and expense ID (tie-breaker).
-// Defaults: limit=20, no cursor (first page).
 func parsePage(r *http.Request) domain.Page {
 	limit := 20
 	if s := r.URL.Query().Get("limit"); s != "" {
@@ -79,7 +74,6 @@ func parsePage(r *http.Request) domain.Page {
 				cursorID = s[idx+1:]
 			}
 		} else {
-			// Fallback: bare timestamp (no tie-breaker; safe — just less precise)
 			if t, err := time.Parse(time.RFC3339Nano, s); err == nil {
 				cursor = t
 			}

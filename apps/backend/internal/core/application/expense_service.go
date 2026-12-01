@@ -140,14 +140,6 @@ func (s *ExpenseService) ListExpensesForUser(ctx context.Context, userID string,
 	return expenses, nil
 }
 
-func (s *ExpenseService) ListAllExpenses(ctx context.Context, page domain.Page) ([]*domain.Expense, error) {
-	expenses, err := s.expenseRepo.ListAll(ctx, page)
-	if err != nil {
-		return nil, fmt.Errorf("failed to fetch expenses: %w", err)
-	}
-	return expenses, nil
-}
-
 func (s *ExpenseService) ListExpensesByGroup(ctx context.Context, groupID string, page domain.Page) ([]*domain.Expense, error) {
 	expenses, err := s.expenseRepo.ListByGroup(ctx, domain.GroupID(groupID), page)
 	if err != nil {

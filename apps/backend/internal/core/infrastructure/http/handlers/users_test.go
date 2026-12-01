@@ -28,6 +28,16 @@ func TestAPIHandler_Users(t *testing.T) {
 	es, us, gs := newTestServices(&mocks.MockExpenseRepo{}, uRepo, &mocks.MockGroupRepo{})
 	handler := NewAPIHandler(es, us, gs)
 
+	t.Run("GET /users/me never exposes the password hash", func(t *testing.T) {
+		req := httptest.NewRequest("GET", "/users/me", nil)
+		req = req.WithContext(context.WithValue(req.Context(), middleware.UserIDKey, "Alice"))
+		rr := httptest.NewRecorder()
+		handler.GetCurrentUser(rr, req)
+		if rr.Code != http.StatusOK || bytes.Contains(rr.Body.Bytes(), []byte("PasswordHash")) || bytes.Contains(rr.Body.Bytes(), []byte("$2a$")) {
+			t.Errorf("got %d %s", rr.Code, rr.Body.String())
+		}
+	})
+
 	t.Run("GET /users returns list", func(t *testing.T) {
 		req := httptest.NewRequest("GET", "/users", nil)
 		rr := httptest.NewRecorder()

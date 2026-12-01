@@ -48,7 +48,7 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
 					message = rawText.trim();
 				}
 			}
-		} catch { /* keep statusText */ }
+		} catch {}
 		throw new APIError(res.status, message);
 	}
 

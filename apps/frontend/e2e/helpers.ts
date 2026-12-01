@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-const API_BASE = 'http://localhost:8080';
+const API_BASE = process.env['API_URL'] ?? 'http://localhost:8080';
 
 if (!API_BASE.includes('localhost') && !API_BASE.includes('127.0.0.1')) {
 	throw new Error(`E2E helpers: API_BASE (${API_BASE}) must point to localhost — refusing to run tests against a remote host`);
@@ -28,10 +28,6 @@ export async function register(page: Page, user: TestUser): Promise<void> {
 	await page.fill('#reg-password', user.password);
 	await page.getByRole('button', { name: 'REGISTER' }).click();
 	await page.waitForURL('/');
-	// Wait for the dashboard's initial data load to finish so we don't navigate
-	// away while loadDashboard is still in flight (which would leave async state
-	// mutations targeting a destroyed component, causing null-dereference errors
-	// in the next page's reactive graph).
 	await page.waitForLoadState('networkidle');
 }
 
@@ -45,8 +41,6 @@ export async function loginAs(page: Page, user: TestUser): Promise<void> {
 	await page.waitForLoadState('networkidle');
 }
 
-// Register a user directly via the backend API (no browser interaction needed).
-// Useful for creating a second user that just needs to exist in the DB.
 export async function registerViaApi(user: TestUser): Promise<void> {
 	const res = await fetch(`${API_BASE}/api/auth/register`, {
 		method: 'POST',
@@ -102,8 +96,6 @@ export async function createGroupViaApi(
 	return data.group_id;
 }
 
-// inviteUserViaApi sends an invitation without accepting it, leaving the
-// invitation in the invitee's pending inbox.
 export async function inviteUserViaApi(
 	ownerToken: string,
 	groupID: string,
@@ -117,8 +109,6 @@ export async function inviteUserViaApi(
 	if (!res.ok) throw new Error(`inviteUserViaApi failed: ${res.status} ${await res.text()}`);
 }
 
-// addGroupMemberViaApi invites the user to the group and immediately accepts on
-// their behalf, so callers can treat the user as a full member right away.
 export async function addGroupMemberViaApi(
 	ownerToken: string,
 	groupID: string,

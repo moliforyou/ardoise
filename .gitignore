@@ -1,7 +1,3 @@
-# If you prefer the allow list template instead of the deny list, see community template:
-# https://github.com/github/gitignore/blob/main/community/Golang/Go.AllowList.gitignore
-#
-# Binaries for programs and plugins
 bin/
 *.exe
 *.exe~
@@ -9,47 +5,33 @@ bin/
 *.so
 *.dylib
 
-# Test binary, built with `go test -c`
 *.test
 
-# Code coverage profiles and other test artifacts
 *.out
 coverage.*
 *.coverprofile
 profile.cov
 
-# Dependency directories (remove the comment below to include it)
-# vendor/
-
-# Go Fuzzing corpus
 testdata/fuzz/
 
-# --- Environment & Secrets ---
 .env
 .env.local
 .env.*.local
 
-# Vim/Emacs
 *~
 *.swp
 *.swo
 
-# --- System Files ---
 .DS_Store
 Thumbs.db
 
-# --- Playwright ---
 apps/frontend/test-results/
 apps/frontend/playwright-report/
 apps/frontend/blob-report/
 apps/frontend/.playwright-artifacts/
 
-# --- Infrastructure ---
-# Pulumi state or local secrets
 .pulumi/
 
-# Editor/IDE
-# .idea/
 .vscode/
-# !.vscode/extensions.json
-# .code-workspace
+
+.cache/

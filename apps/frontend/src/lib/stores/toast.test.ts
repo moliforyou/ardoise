@@ -3,7 +3,6 @@ import { get } from 'svelte/store';
 import { toastStore } from './toast';
 
 beforeEach(() => {
-	// Drain any lingering toasts between tests
 	const current = get(toastStore);
 	current.forEach((t) => toastStore.dismiss(t.id));
 });

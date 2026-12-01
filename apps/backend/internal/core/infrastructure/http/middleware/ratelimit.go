@@ -17,18 +17,22 @@ type ipBucket struct {
 
 // RateLimiter is a per-IP token-bucket rate limiter with no external dependencies.
 type RateLimiter struct {
-	mu      sync.Mutex
-	buckets map[string]*ipBucket
-	limit   int
-	window  time.Duration
+	mu       sync.Mutex
+	buckets  map[string]*ipBucket
+	limit    int
+	window   time.Duration
+	ipHeader string
 }
 
-// NewRateLimiter returns a RateLimiter allowing requestsPerWindow requests per IP per window.
-func NewRateLimiter(requestsPerWindow int, window time.Duration) *RateLimiter {
+// NewRateLimiter returns a RateLimiter allowing requestsPerWindow requests per
+// client IP per window. The client IP is RemoteAddr unless ipHeader names a
+// header that a trusted proxy in front of the API overwrites on every request.
+func NewRateLimiter(requestsPerWindow int, window time.Duration, ipHeader string) *RateLimiter {
 	return &RateLimiter{
-		buckets: make(map[string]*ipBucket),
-		limit:   requestsPerWindow,
-		window:  window,
+		buckets:  make(map[string]*ipBucket),
+		limit:    requestsPerWindow,
+		window:   window,
+		ipHeader: ipHeader,
 	}
 }
 
@@ -60,7 +64,7 @@ func (rl *RateLimiter) allow(ip string) bool {
 // Loopback addresses (127.x, ::1) are never rate-limited.
 func (rl *RateLimiter) Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		ip := clientIP(r)
+		ip := rl.clientIP(r)
 		if !isLoopback(ip) && !rl.allow(ip) {
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusTooManyRequests)
@@ -76,13 +80,11 @@ func isLoopback(ip string) bool {
 	return parsed != nil && parsed.IsLoopback()
 }
 
-// clientIP extracts the client IP from X-Forwarded-For (set by Fly.io proxy) or RemoteAddr.
-func clientIP(r *http.Request) string {
-	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-		if i := strings.Index(xff, ","); i != -1 {
-			return strings.TrimSpace(xff[:i])
+func (rl *RateLimiter) clientIP(r *http.Request) string {
+	if rl.ipHeader != "" {
+		if ip := strings.TrimSpace(r.Header.Get(rl.ipHeader)); ip != "" {
+			return ip
 		}
-		return strings.TrimSpace(xff)
 	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
