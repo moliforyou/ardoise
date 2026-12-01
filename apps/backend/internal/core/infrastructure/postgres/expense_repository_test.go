@@ -60,9 +60,9 @@ func TestExpenseRepository_Lifecycle(t *testing.T) {
 		t.Errorf("expected 2 splits, got %d", len(fetchedExp.Splits()))
 	}
 
-	allExpenses, err := repo.ListAll(ctx, domain.Page{})
+	allExpenses, err := repo.ListForUser(ctx, "Alice", domain.Page{})
 	if err != nil {
-		t.Fatalf("failed to list all expenses: %v", err)
+		t.Fatalf("failed to list expenses: %v", err)
 	}
 
 	if len(allExpenses) != 1 {
@@ -102,7 +102,7 @@ func TestExpenseRepository_Pagination_TieBreaker(t *testing.T) {
 		t.Fatalf("failed to fix timestamps: %v", err)
 	}
 
-	page1, err := repo.ListAll(ctx, domain.Page{Limit: 1})
+	page1, err := repo.ListForUser(ctx, "Alice", domain.Page{Limit: 1})
 	if err != nil {
 		t.Fatalf("page 1 failed: %v", err)
 	}
@@ -110,7 +110,7 @@ func TestExpenseRepository_Pagination_TieBreaker(t *testing.T) {
 		t.Fatalf("expected 1 result on page 1, got %d", len(page1))
 	}
 
-	page2, err := repo.ListAll(ctx, domain.Page{
+	page2, err := repo.ListForUser(ctx, "Alice", domain.Page{
 		Limit:    1,
 		Cursor:   page1[0].CreatedAt(),
 		CursorID: string(page1[0].ID()),
@@ -160,9 +160,9 @@ func TestExpenseRepository_Pagination_MultiSplitNotTruncated(t *testing.T) {
 	}
 
 	// Limit must count expenses, not joined rows: Limit 1 returns 1 complete expense.
-	page1, err := repo.ListAll(ctx, domain.Page{Limit: 1})
+	page1, err := repo.ListForUser(ctx, "Alice", domain.Page{Limit: 1})
 	if err != nil {
-		t.Fatalf("ListAll with Limit 1 failed (expense was truncated mid-split): %v", err)
+		t.Fatalf("ListForUser with Limit 1 failed (expense was truncated mid-split): %v", err)
 	}
 	if len(page1) != 1 {
 		t.Fatalf("expected 1 expense, got %d", len(page1))
@@ -172,9 +172,9 @@ func TestExpenseRepository_Pagination_MultiSplitNotTruncated(t *testing.T) {
 	}
 
 	// Limit 2 returns both expenses (4 joined rows), proving the limit is per-expense.
-	page2, err := repo.ListAll(ctx, domain.Page{Limit: 2})
+	page2, err := repo.ListForUser(ctx, "Alice", domain.Page{Limit: 2})
 	if err != nil {
-		t.Fatalf("ListAll with Limit 2 failed: %v", err)
+		t.Fatalf("ListForUser with Limit 2 failed: %v", err)
 	}
 	if len(page2) != 2 {
 		t.Fatalf("expected 2 expenses, got %d", len(page2))
