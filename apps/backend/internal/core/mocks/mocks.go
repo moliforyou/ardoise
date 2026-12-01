@@ -227,3 +227,9 @@ func (m *MockGroupRepo) LockGroup(ctx context.Context, id domain.GroupID) error 
 	}
 	return nil
 }
+
+type MockTokenIssuer struct{}
+
+func (MockTokenIssuer) Issue(userID domain.UserID) (string, error) {
+	return "token-for-" + string(userID), nil
+}

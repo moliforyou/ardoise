@@ -7,16 +7,15 @@ import (
 	"golang.org/x/crypto/bcrypt"
 
 	"ardoise/apps/backend/internal/core/domain"
-	sharedjwt "ardoise/libs/shared/jwt"
 )
 
 type UserService struct {
-	repo      domain.UserRepository
-	jwtSecret []byte
+	repo   domain.UserRepository
+	tokens TokenIssuer
 }
 
-func NewUserService(repo domain.UserRepository, secret []byte) *UserService {
-	return &UserService{repo: repo, jwtSecret: secret}
+func NewUserService(repo domain.UserRepository, tokens TokenIssuer) *UserService {
+	return &UserService{repo: repo, tokens: tokens}
 }
 
 func (s *UserService) RegisterUser(ctx context.Context, id, displayName, plainPassword string) error {
@@ -46,7 +45,7 @@ func (s *UserService) LoginUser(ctx context.Context, id, plainPassword string) (
 		return "", domain.ErrInvalidCredentials
 	}
 
-	return sharedjwt.Sign(string(user.ID), s.jwtSecret)
+	return s.tokens.Issue(user.ID)
 }
 
 func (s *UserService) ListUsers(ctx context.Context) ([]domain.User, error) {
