@@ -12,31 +12,6 @@ Ardoise is an open-source expense-splitting app. You track shared costs, organiz
 - An expense is split four ways: equally, by exact amounts, by percentage, or by shares. Amounts are integer cents. Remainder cents go to the first participants, so every split sums to the total.
 - Balances are reduced to a short list of payments that settles everyone, and a settlement records one of those payments.
 
-## Repository layout
-
-```
-apps/backend/        Go API. cmd/api is the server; internal/core holds the app.
-apps/frontend/       SvelteKit single-page app, built to static files.
-libs/shared/money/   Integer-cents money type used by the backend.
-tools/dev/           The command that runs every check and the local stack.
-```
-
-The Go modules `apps/backend` and `libs/shared` share the workspace in `go.work`. The `tools` module has its own `go.work` so its pinned tools stay out of the backend's dependency graph.
-
-## Architecture
-
-The backend is hexagonal. `apps/backend/internal/core/arch_test.go` enforces these rules on every `go test` run:
-
-| Layer | Package | May import |
-|---|---|---|
-| Domain | `internal/core/domain` | The standard library except `database/sql`, `net/http` and `os`, plus `libs/shared/money`. |
-| Application | `internal/core/application` | Domain, `libs/shared/money`, `github.com/google/uuid`, `golang.org/x/crypto/bcrypt`, and the same standard library as domain. |
-| Adapters | `internal/core/infrastructure/<family>` | Domain, application, its own family, and any third-party module. One family never imports another. |
-| Test doubles | `internal/core/mocks` | Domain and application. |
-| Wiring | `cmd/api` | Anything. |
-
-Ports are interfaces. The repository ports live in `domain/repository.go`. The `Authenticator` and `TokenIssuer` ports live in `application/auth.go`. The test fails when a package sits outside every layer, so a new top-level package needs a rule first.
-
 ## Run it locally
 
 You need Go 1.26.11 or later, Bun 1.3.14, and Docker.
@@ -60,12 +35,12 @@ You need Go 1.26.11 or later, Bun 1.3.14, and Docker.
 	go -C tools run ./dev up
 	```
 
-	The API listens on http://localhost:8080 and the frontend on http://localhost:5173. Ctrl-C stops both. The database keeps running in the `ardoise-dev-db` container with its data in the `ardoise-dev-data` volume.
+	The API listens on <http://localhost:8080> and the frontend on <http://localhost:5173>. Ctrl-C stops both. The database keeps running in the `ardoise-dev-db` container with its data in the `ardoise-dev-data` volume.
 
 The API applies pending migrations when it starts. It reads these environment variables, and it also loads a `.env` file from the directory it runs in. `.env.example` lists them.
 
 | Variable | Required | Default | Purpose |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `DATABASE_URL` | Yes | | Postgres connection string. |
 | `JWT_SECRET` | Yes | | HMAC key that signs and verifies tokens. |
 | `CORS_ORIGIN` | No | `*` | Allowed browser origin. Set it to your frontend's URL in production. |
@@ -81,11 +56,12 @@ One command runs every check that CI runs:
 go -C tools run ./dev verify
 ```
 
-`verify` runs these steps in order and stops at the first failure. Each step is also a command of its own, for example `go -C tools run ./dev lint`.
+`verify` runs these nine steps in order and stops at the first failure. Each step is also a command of its own, for example `go -C tools run ./dev lint`.
 
 | Step | What it checks |
-|---|---|
+| --- | --- |
 | `fmt` | `gofmt` finds no unformatted Go files. |
+| `docs` | markdownlint finds no issue in the Markdown files. |
 | `lint` | golangci-lint with `.golangci.yml` passes in every Go module, and `deadcode` finds no unreachable function. |
 | `unit` | Go tests pass without a database. |
 | `race` | The same tests pass under the race detector. |
@@ -96,68 +72,13 @@ go -C tools run ./dev verify
 
 Go tests run with `-shuffle`. `verify` prints the seed, and `-seed N` repeats an order. Add `-v` to stream each command's output. Postgres runs in a throwaway container on a random port, and the command removes the container when it exits or when you press Ctrl-C. golangci-lint, deadcode, and govulncheck are pinned in `tools/go.mod`. The Postgres image is pinned by digest in `tools/dev/main.go`.
 
-`go -C tools run ./dev vuln` runs govulncheck and `bun audit`. Its result depends on today's advisory data, so it runs in the weekly `Vulnerabilities` workflow and not in `verify`.
+`go -C tools run ./dev vuln` runs govulncheck and `bun audit`, and `go -C tools run ./dev links` checks every link in the docs with lychee. Their results depend on outside data, so they run in the weekly `Vulnerabilities` workflow and not in `verify`.
 
 To run `verify` before every commit, enable the hook:
 
 ```bash
 git config core.hooksPath .githooks
 ```
-
-## API
-
-Every path below except `/health` and `/api/auth/*` needs an `Authorization: Bearer <token>` header. Amounts are integer cents, so $10.00 is `1000`.
-
-| Method | Path | Purpose |
-|---|---|---|
-| GET | `/health` | Liveness check. |
-| POST | `/api/auth/register` | Create a user. |
-| POST | `/api/auth/login` | Return a token. |
-| GET | `/api/users/me` | The caller's user. |
-| GET | `/api/users` | Every user. |
-| PUT | `/api/users/{id}` | Change your display name. |
-| PUT | `/api/users/{id}/password` | Change your password. |
-| DELETE | `/api/users/{id}` | Deactivate your account. |
-| GET | `/api/friends` | Users who share a group with you. |
-| GET | `/api/friends/{user_id}/balances` | Your balance with one friend. |
-| POST | `/api/groups` | Create a group. |
-| GET | `/api/groups` | Your groups. |
-| PUT | `/api/groups/{id}` | Rename a group. |
-| DELETE | `/api/groups/{id}` | Delete a group. |
-| POST | `/api/groups/{id}/members` | Invite a user. |
-| DELETE | `/api/groups/{id}/members/{user_id}` | Remove a member. |
-| GET | `/api/invitations` | Your pending invitations. |
-| POST | `/api/invitations/{id}/accept` | Join the group. |
-| POST | `/api/invitations/{id}/decline` | Decline the invitation. |
-| POST | `/api/expenses` | Create an expense. The caller is the payer. |
-| GET | `/api/expenses` | Your expenses, or a group's with `?group_id=`. |
-| PUT | `/api/expenses/{id}` | Update an expense. |
-| DELETE | `/api/expenses/{id}` | Delete an expense. |
-| GET | `/api/balances` | Net balances and suggested payments, optionally for `?group_id=`. |
-| POST | `/api/settlements` | Record a payment from the caller to `receiver_id`. |
-
-`GET /api/expenses` returns `{"data": [...], "next_cursor": "..."}`. Pass `?limit=` (1 to 100, default 20) and the `next_cursor` value as `?cursor=` to read the next page.
-
-An expense body looks like this:
-
-```json
-{
-	"group_id": "optional group id",
-	"description": "Dinner",
-	"total_cents": 9000,
-	"split_type": "EQUAL",
-	"splits": [{"user_id": "alice"}, {"user_id": "bob"}]
-}
-```
-
-| `split_type` | `value` in each split |
-|---|---|
-| `EQUAL` | Ignored. |
-| `EXACT` | Cents for that user. The values must sum to `total_cents`. |
-| `PERCENTAGE` | Percent for that user. The values must sum to 100. |
-| `SHARES` | Share count for that user. |
-
-Split values must be between 0 and 1e15.
 
 ## Deploy
 
@@ -191,6 +112,13 @@ To deploy a new copy:
 	```
 
 The image runs on any host that can reach a Postgres database.
+
+## Documentation
+
+- [Architecture](docs/architecture.md): repository layout and the enforced layer rules.
+- [HTTP API](docs/api.md): endpoints, request bodies, and split types.
+- [Architecture decision records](docs/adr/): why the code looks the way it does.
+- [Contributing](CONTRIBUTING.md) and [security policy](SECURITY.md).
 
 ## License
 
