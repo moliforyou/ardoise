@@ -53,3 +53,5 @@ apps/frontend/.playwright-artifacts/
 .vscode/
 # !.vscode/extensions.json
 # .code-workspace
+
+.cache/

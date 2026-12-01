@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-const API_BASE = 'http://localhost:8080';
+const API_BASE = process.env['API_URL'] ?? 'http://localhost:8080';
 
 if (!API_BASE.includes('localhost') && !API_BASE.includes('127.0.0.1')) {
 	throw new Error(`E2E helpers: API_BASE (${API_BASE}) must point to localhost — refusing to run tests against a remote host`);

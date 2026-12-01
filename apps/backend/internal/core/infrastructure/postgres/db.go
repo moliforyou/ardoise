@@ -33,7 +33,7 @@ func NewDB(db *sql.DB) *DB { return &DB{db} }
 // RunInTx executes fn inside a database transaction. If fn returns an error the
 // transaction is rolled back; otherwise it is committed.
 func (d *DB) RunInTx(ctx context.Context, fn func(context.Context) error) error {
-	tx, err := d.DB.BeginTx(ctx, nil)
+	tx, err := d.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("begin tx: %w", err)
 	}

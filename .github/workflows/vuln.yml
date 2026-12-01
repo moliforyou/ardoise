@@ -1,0 +1,26 @@
+name: Vulnerabilities
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+jobs:
+  vuln:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.work
+          cache-dependency-path: |
+            apps/backend/go.sum
+            libs/shared/go.sum
+            tools/go.sum
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: apps/frontend/package.json
+
+      - run: go -C tools run ./dev vuln
