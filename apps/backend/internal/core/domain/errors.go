@@ -8,6 +8,7 @@ var (
 	ErrInvalidPercentages        = errors.New("percentages must sum to exactly 100.00")
 	ErrInvalidNumberOfShares     = errors.New("total shares must be greater than zero")
 	ErrInvalidAllocationStrategy = errors.New("unknown allocation strategy")
+	ErrInvalidSplitValue         = errors.New("split values must be non-negative and at most 1e15")
 )
 
 // --- Expense & Settlement Errors ---
