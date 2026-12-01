@@ -2,7 +2,6 @@ package handlers
 
 import (
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -44,7 +43,8 @@ func validateAndDecode[T interface{ Validate() error }](w http.ResponseWriter, r
 		return cmd, err
 	}
 	if err := cmd.Validate(); err != nil {
-		http.Error(w, fmt.Sprintf(`{"error": "%s"}`, err.Error()), http.StatusBadRequest)
+		body, _ := json.Marshal(map[string]string{"error": err.Error()})
+		http.Error(w, string(body), http.StatusBadRequest)
 		return cmd, err
 	}
 	return cmd, nil
