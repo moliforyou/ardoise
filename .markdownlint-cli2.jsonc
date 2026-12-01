@@ -1,0 +1,10 @@
+{
+  "config": {
+    "default": true,
+    "MD010": false,
+    "MD013": false,
+    "MD033": false
+  },
+  "globs": ["**/*.md"],
+  "ignores": ["**/node_modules/**", "LICENSE", ".github/pull_request_template.md", ".cache/**", ".audit/**", "apps/frontend/build/**", "apps/frontend/.svelte-kit/**"]
+}

@@ -25,6 +25,8 @@ import (
 )
 
 const (
+	markdownlint  = "markdownlint-cli2@0.24.2"
+	lycheeImage   = "lycheeverse/lychee:0.24.2@sha256:e2d19e57cf6ab037026f20b8e449a1f30d9d7f81eef4194763aab2eab20bd28d"
 	postgresImage = "postgres:16-alpine@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857"
 	fuzzExecs     = "200000x"
 )
@@ -39,6 +41,7 @@ type step struct {
 
 var steps = []step{
 	{"fmt", "gofmt reports no unformatted Go files", checkFmt},
+	{"docs", "markdownlint finds no issue in the Markdown files", docs},
 	{"lint", "golangci-lint, then deadcode finds nothing unreachable", lint},
 	{"unit", "Go tests without a database, shuffled", unit},
 	{"race", "Go tests without a database under the race detector", race},
@@ -51,6 +54,7 @@ var steps = []step{
 var extras = []step{
 	{"verify", "every step above, in order, stopping at the first failure", nil},
 	{"vuln", "govulncheck and bun audit (reads live advisory data, so not part of verify)", vuln},
+	{"links", "lychee finds no broken link in the docs (reads live sites, so not part of verify)", links},
 	{"up", "Postgres, the API on :8080 and the frontend on :5173 until Ctrl-C", up},
 }
 
@@ -223,6 +227,16 @@ func checkFmt(e *env) error {
 		return fmt.Errorf("run gofmt -w on:\n%s", out)
 	}
 	return nil
+}
+
+func docs(e *env) error {
+	return e.exec(".", nil, "bunx", markdownlint)
+}
+
+func links(e *env) error {
+	return e.exec(".", nil, "docker", "run", "--rm", "-v", e.root+":/repo:ro", "-w", "/repo", lycheeImage,
+		"--no-progress", "--include-fragments", "--exclude", `localhost|127\.0\.0\.1|your-app`,
+		"README.md", "CONTRIBUTING.md", "SECURITY.md", "docs", ".github")
 }
 
 func lint(e *env) error {
