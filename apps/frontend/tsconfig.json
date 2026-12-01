@@ -1,24 +1,25 @@
 {
-	"extends": "./.svelte-kit/tsconfig.json",
+	"extends": "$app/tsconfig",
 	"compilerOptions": {
-		"allowJs": true,
-		"checkJs": true,
-		"esModuleInterop": true,
-		"forceConsistentCasingInFileNames": true,
-		"resolveJsonModule": true,
 		"sourceMap": true,
-
-		// Best practices
 		"strict": true,
-		"skipLibCheck": true,
 		"noFallthroughCasesInSwitch": true,
 		"noUncheckedIndexedAccess": true,
 		"noImplicitOverride": true,
-
-		// Some stricter flags (disabled by default)
 		"noUnusedLocals": true,
 		"noUnusedParameters": true,
 		"noPropertyAccessFromIndexSignature": true,
 	},
-	"exclude": ["**/*.test.ts", "**/*.spec.ts", "e2e", "playwright.config.ts", "node_modules"]
+	"exclude": [
+		"**/*.test.ts",
+		"**/*.spec.ts",
+		"e2e",
+		"playwright.config.ts",
+		"node_modules"
+	],
+	"include": [
+		"src",
+		"vite.config.ts",
+		"playwright.config.ts"
+	]
 }

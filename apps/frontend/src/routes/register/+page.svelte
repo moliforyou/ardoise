@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { APIError } from '$lib/api/client';
-	import { login, register } from '$lib/api/users';
-	import Button from '$lib/components/Button.svelte';
-	import Input from '$lib/components/Input.svelte';
-	import Window from '$lib/components/Window.svelte';
-	import { authStore } from '$lib/stores/auth';
+	import { APIError } from '#lib/api/client.ts';
+	import { login, register } from '#lib/api/users.ts';
+	import Button from '#lib/components/Button.svelte';
+	import Input from '#lib/components/Input.svelte';
+	import Window from '#lib/components/Window.svelte';
+	import { authStore } from '#lib/stores/auth.ts';
 
 	let id = $state('');
 	let displayName = $state('');

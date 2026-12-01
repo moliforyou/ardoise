@@ -1,12 +1,12 @@
 <script lang="ts">
-	import { APIError } from '$lib/api/client';
-	import { getBalances } from '$lib/api/expenses';
-	import { createGroup, listGroups } from '$lib/api/groups';
-	import type { Group } from '$lib/api/types';
-	import Button from '$lib/components/Button.svelte';
-	import Input from '$lib/components/Input.svelte';
-	import Window from '$lib/components/Window.svelte';
-	import { toastStore } from '$lib/stores/toast';
+	import { APIError } from '#lib/api/client.ts';
+	import { getBalances } from '#lib/api/expenses.ts';
+	import { createGroup, listGroups } from '#lib/api/groups.ts';
+	import type { Group } from '#lib/api/types.ts';
+	import Button from '#lib/components/Button.svelte';
+	import Input from '#lib/components/Input.svelte';
+	import Window from '#lib/components/Window.svelte';
+	import { toastStore } from '#lib/stores/toast.ts';
 
 	type GroupStatus = { settled: boolean; count: number };
 

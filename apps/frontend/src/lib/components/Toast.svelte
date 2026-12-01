@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { toastStore } from '$lib/stores/toast';
+	import { toastStore } from '#lib/stores/toast.ts';
 
 	const typeStyles = {
 		success: 'border-l-4 border-win-green',

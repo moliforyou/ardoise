@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { page } from '$app/stores';
-	import { logout } from '$lib/api/users';
-	import { authStore } from '$lib/stores/auth';
+	import { page } from '$app/state';
+	import { logout } from '#lib/api/users.ts';
+	import { authStore } from '#lib/stores/auth.ts';
 	import Button from './Button.svelte';
 
 	const links = [
@@ -26,7 +26,7 @@
 		<a
 			href={link.href}
 			class="text-xs font-system font-bold uppercase px-2 py-0.5 shrink-0
-			       {$page.url.pathname === link.href
+			       {page.url.pathname === link.href
 				? 'underline text-win-navy'
 				: 'text-black hover:underline'}"
 		>

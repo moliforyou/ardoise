@@ -1,12 +1,12 @@
 <script lang="ts">
-	import { APIError } from '$lib/api/client';
-	import { changePassword, updateUser } from '$lib/api/users';
-	import Button from '$lib/components/Button.svelte';
-	import HRule from '$lib/components/HRule.svelte';
-	import Input from '$lib/components/Input.svelte';
-	import Window from '$lib/components/Window.svelte';
-	import { authStore } from '$lib/stores/auth';
-	import { toastStore } from '$lib/stores/toast';
+	import { APIError } from '#lib/api/client.ts';
+	import { changePassword, updateUser } from '#lib/api/users.ts';
+	import Button from '#lib/components/Button.svelte';
+	import HRule from '#lib/components/HRule.svelte';
+	import Input from '#lib/components/Input.svelte';
+	import Window from '#lib/components/Window.svelte';
+	import { authStore } from '#lib/stores/auth.ts';
+	import { toastStore } from '#lib/stores/toast.ts';
 
 	let displayName = $state('');
 	let savingName = $state(false);

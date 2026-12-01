@@ -1,16 +1,16 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { APIError } from '$lib/api/client';
-	import { createExpense, deleteExpense, listExpenses, updateExpense } from '$lib/api/expenses';
-	import { listGroups } from '$lib/api/groups';
-	import type { ExpenseItem, Group, SplitInput, SplitType, User } from '$lib/api/types';
-	import { listUsers } from '$lib/api/users';
-	import Button from '$lib/components/Button.svelte';
-	import HRule from '$lib/components/HRule.svelte';
-	import Input from '$lib/components/Input.svelte';
-	import Select from '$lib/components/Select.svelte';
-	import Window from '$lib/components/Window.svelte';
-	import { formatCents, formatDate } from '$lib/utils';
+	import { APIError } from '#lib/api/client.ts';
+	import { createExpense, deleteExpense, listExpenses, updateExpense } from '#lib/api/expenses.ts';
+	import { listGroups } from '#lib/api/groups.ts';
+	import type { ExpenseItem, Group, SplitInput, SplitType, User } from '#lib/api/types.ts';
+	import { listUsers } from '#lib/api/users.ts';
+	import Button from '#lib/components/Button.svelte';
+	import HRule from '#lib/components/HRule.svelte';
+	import Input from '#lib/components/Input.svelte';
+	import Select from '#lib/components/Select.svelte';
+	import Window from '#lib/components/Window.svelte';
+	import { formatCents, formatDate } from '#lib/utils.ts';
 
 	let expenses = $state<ExpenseItem[]>([]);
 	let groups = $state<Group[]>([]);
