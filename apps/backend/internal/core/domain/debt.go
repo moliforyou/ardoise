@@ -9,7 +9,7 @@ type Transaction struct {
 	Amount int64
 }
 
-// SimplifyDebts reduces a net-balance map to the minimum number of payments needed to settle all debts.
+// SimplifyDebts settles a net-balance map by greedily matching the largest debtor with the largest creditor. The result is short but not always minimal.
 func SimplifyDebts(balances map[UserID]int64) []Transaction {
 	type person struct {
 		id      UserID
