@@ -1,11 +1,11 @@
 <script lang="ts">
 	import '../app.css';
 	import { goto } from '$app/navigation';
-	import { page } from '$app/stores';
-	import Marquee from '$lib/components/Marquee.svelte';
-	import Nav from '$lib/components/Nav.svelte';
-	import Toast from '$lib/components/Toast.svelte';
-	import { authStore } from '$lib/stores/auth';
+	import { page } from '$app/state';
+	import Marquee from '#lib/components/Marquee.svelte';
+	import Nav from '#lib/components/Nav.svelte';
+	import Toast from '#lib/components/Toast.svelte';
+	import { authStore } from '#lib/stores/auth.ts';
 	import type { Snippet } from 'svelte';
 
 	let { children }: { children: Snippet } = $props();
@@ -13,10 +13,10 @@
 	const NO_AUTH_REQUIRED = new Set(['/', '/login', '/register']);
 	const NO_CHROME = new Set(['/login', '/register']);
 
-	const authenticated = $derived(!!$authStore.token && !NO_CHROME.has($page.url.pathname));
+	const authenticated = $derived(!!$authStore.token && !NO_CHROME.has(page.url.pathname));
 
 	$effect(() => {
-		if (!$authStore.token && !NO_AUTH_REQUIRED.has($page.url.pathname)) {
+		if (!$authStore.token && !NO_AUTH_REQUIRED.has(page.url.pathname)) {
 			goto('/login');
 		}
 	});

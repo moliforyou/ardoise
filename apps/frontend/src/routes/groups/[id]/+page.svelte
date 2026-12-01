@@ -1,29 +1,29 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { page } from '$app/stores';
-	import { APIError } from '$lib/api/client';
-	import { deleteExpense, getBalances, listExpenses } from '$lib/api/expenses';
+	import { page } from '$app/state';
+	import { APIError } from '#lib/api/client.ts';
+	import { deleteExpense, getBalances, listExpenses } from '#lib/api/expenses.ts';
 	import {
 		addGroupMember,
 		deleteGroup,
 		listGroups,
 		removeGroupMember,
 		updateGroup
-	} from '$lib/api/groups';
-	import type { BalancesResponse, ExpenseItem, Group, User } from '$lib/api/types';
-	import { listUsers } from '$lib/api/users';
-	import Button from '$lib/components/Button.svelte';
-	import HRule from '$lib/components/HRule.svelte';
-	import Input from '$lib/components/Input.svelte';
-	import Window from '$lib/components/Window.svelte';
-	import { authStore } from '$lib/stores/auth';
-	import { toastStore } from '$lib/stores/toast';
-	import { formatCents, formatDate } from '$lib/utils';
+	} from '#lib/api/groups.ts';
+	import type { BalancesResponse, ExpenseItem, Group, User } from '#lib/api/types.ts';
+	import { listUsers } from '#lib/api/users.ts';
+	import Button from '#lib/components/Button.svelte';
+	import HRule from '#lib/components/HRule.svelte';
+	import Input from '#lib/components/Input.svelte';
+	import Window from '#lib/components/Window.svelte';
+	import { authStore } from '#lib/stores/auth.ts';
+	import { toastStore } from '#lib/stores/toast.ts';
+	import { formatCents, formatDate } from '#lib/utils.ts';
 
 	type Tab = 'members' | 'expenses' | 'balances';
 
-	const groupID = $derived($page.params.id ?? '');
+	const groupID = $derived(page.params.id ?? '');
 
 	let group = $state<Group | null>(null);
 	let allUsers = $state<User[]>([]);
@@ -207,16 +207,16 @@
 	<p class="font-system text-white text-sm">Group not found or you are not a member.</p>
 {:else}
 	<Window title={group.Name}>
-		<div class="flex gap-0 -mx-2 -mt-2 sm:-mx-4 sm:-mt-4 mb-4 overflow-x-auto">
-			{#each (['members', 'balances', 'expenses'] as Tab[]) as t}
+		<div
+			class="flex gap-0 -mx-2 -mt-2 sm:-mx-4 sm:-mt-4 mb-4 overflow-x-auto"
+		>
+			{#each ['members', 'balances', 'expenses'] as Tab[] as t}
 				<button
 					class="px-4 py-1.5 text-xs font-bold uppercase font-system shrink-0
 					       {tab === t ? 'bg-win95 text-black' : 'bg-win-dark text-white hover:bg-win95 hover:text-black'}"
 					style="box-shadow: {tab === t ? 'var(--bevel-out)' : 'var(--bevel-in)'}"
-					onclick={() => (tab = t)}
-				>
-					{t}
-				</button>
+					onclick={() => tab = t}
+				>{t}</button>
 			{/each}
 		</div>
 
@@ -251,11 +251,19 @@
 
 				{#if renamingGroup}
 					<div class="flex gap-2 items-center mt-1">
-						<Input bind:value={newGroupName} placeholder="New name…" class="flex-1" />
-						<Button variant="success" onclick={handleRenameGroup} disabled={!newGroupName.trim() || renaming}>
-							{renaming ? '…' : 'SAVE'}
-						</Button>
-						<Button onclick={() => (renamingGroup = false)}>CANCEL</Button>
+						<Input
+							bind:value={newGroupName}
+							placeholder="New name…"
+							class="flex-1"
+						/>
+
+						<Button
+							variant="success"
+							onclick={handleRenameGroup}
+							disabled={!newGroupName.trim() || renaming}
+						>{renaming ? '…' : 'SAVE'}</Button>
+
+						<Button onclick={() => renamingGroup = false}>CANCEL</Button>
 					</div>
 				{:else}
 					<div class="flex gap-2 mt-1">

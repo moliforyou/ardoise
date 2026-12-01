@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { APIError } from '$lib/api/client';
-	import { acceptInvitation, declineInvitation, listMyInvitations } from '$lib/api/invitations';
-	import type { Invitation } from '$lib/api/types';
-	import Button from '$lib/components/Button.svelte';
-	import HRule from '$lib/components/HRule.svelte';
-	import Window from '$lib/components/Window.svelte';
-	import { toastStore } from '$lib/stores/toast';
-	import { formatDate } from '$lib/utils';
+	import { APIError } from '#lib/api/client.ts';
+	import { acceptInvitation, declineInvitation, listMyInvitations } from '#lib/api/invitations.ts';
+	import type { Invitation } from '#lib/api/types.ts';
+	import Button from '#lib/components/Button.svelte';
+	import HRule from '#lib/components/HRule.svelte';
+	import Window from '#lib/components/Window.svelte';
+	import { toastStore } from '#lib/stores/toast.ts';
+	import { formatDate } from '#lib/utils.ts';
 
 	let invitations = $state<Invitation[]>([]);
 	let loading = $state(true);

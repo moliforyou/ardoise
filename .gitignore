@@ -30,7 +30,6 @@ apps/frontend/playwright-report/
 apps/frontend/blob-report/
 apps/frontend/.playwright-artifacts/
 
-.pulumi/
 
 .vscode/
 

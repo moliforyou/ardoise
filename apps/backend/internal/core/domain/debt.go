@@ -1,6 +1,9 @@
 package domain
 
-import "sort"
+import (
+	"cmp"
+	"slices"
+)
 
 // Transaction is a debt settlement instruction: From owes To the given Amount in cents.
 type Transaction struct {
@@ -9,7 +12,7 @@ type Transaction struct {
 	Amount int64
 }
 
-// SimplifyDebts settles a net-balance map by greedily matching the largest debtor with the largest creditor. The result is short but not always minimal.
+// SimplifyDebts settles a net-balance map by greedily matching the largest debtor with the largest creditor. Ties go to the lower user ID. The result is short but not always minimal.
 func SimplifyDebts(balances map[UserID]int64) []Transaction {
 	type person struct {
 		id      UserID
@@ -27,8 +30,14 @@ func SimplifyDebts(balances map[UserID]int64) []Transaction {
 		}
 	}
 
-	sort.Slice(debtors, func(i, j int) bool { return debtors[i].balance > debtors[j].balance })
-	sort.Slice(creditors, func(i, j int) bool { return creditors[i].balance > creditors[j].balance })
+	byBalanceThenID := func(a, b person) int {
+		if c := cmp.Compare(b.balance, a.balance); c != 0 {
+			return c
+		}
+		return cmp.Compare(a.id, b.id)
+	}
+	slices.SortFunc(debtors, byBalanceThenID)
+	slices.SortFunc(creditors, byBalanceThenID)
 
 	var transactions []Transaction
 	i, j := 0, 0

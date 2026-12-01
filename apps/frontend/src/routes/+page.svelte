@@ -1,15 +1,15 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
-	import { getBalances, listExpenses } from '$lib/api/expenses';
-	import { listGroups } from '$lib/api/groups';
-	import { listUsers } from '$lib/api/users';
-	import { listMyInvitations, acceptInvitation, declineInvitation } from '$lib/api/invitations';
-	import HitCounter from '$lib/components/HitCounter.svelte';
-	import Landing from '$lib/components/Landing.svelte';
-	import Window from '$lib/components/Window.svelte';
-	import { authStore } from '$lib/stores/auth';
-	import { formatCents, formatDate } from '$lib/utils';
-	import type { BalancesResponse, ExpenseItem, Group, Invitation, User } from '$lib/api/types';
+	import { getBalances, listExpenses } from '#lib/api/expenses.ts';
+	import { listGroups } from '#lib/api/groups.ts';
+	import { listUsers } from '#lib/api/users.ts';
+	import { listMyInvitations, acceptInvitation, declineInvitation } from '#lib/api/invitations.ts';
+	import HitCounter from '#lib/components/HitCounter.svelte';
+	import Landing from '#lib/components/Landing.svelte';
+	import Window from '#lib/components/Window.svelte';
+	import { authStore } from '#lib/stores/auth.ts';
+	import { formatCents, formatDate } from '#lib/utils.ts';
+	import type { BalancesResponse, ExpenseItem, Group, Invitation, User } from '#lib/api/types.ts';
 
 	let globalBalances = $state<BalancesResponse | null>(null);
 	let groups = $state<Group[]>([]);

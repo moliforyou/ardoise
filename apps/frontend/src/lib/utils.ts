@@ -1,6 +1,6 @@
 export function formatCents(cents: number): string {
 	return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(
-		Math.abs(cents) / 100
+		cents / 100
 	);
 }
 

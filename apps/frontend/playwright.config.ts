@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const port = Number(process.env['WEB_PORT'] ?? 5173);
+const externalURL = process.env['WEB_URL'];
 
 export default defineConfig({
 	testDir: './e2e',
@@ -8,16 +9,18 @@ export default defineConfig({
 	forbidOnly: !!process.env['CI'],
 	retries: 0,
 	use: {
-		baseURL: `http://localhost:${port}`,
+		baseURL: externalURL ?? `http://127.0.0.1:${port}`,
 		trace: 'retain-on-failure',
 	},
 	projects: [
 		{ name: 'chromium', use: { ...devices['Desktop Chrome'] } },
 	],
-	webServer: {
-		command: `bun run dev --port ${port} --strictPort`,
-		url: `http://localhost:${port}`,
-		reuseExistingServer: !process.env['CI'],
-		timeout: 30_000,
-	},
+	webServer: externalURL
+		? undefined
+		: {
+				command: `bun run dev --host 127.0.0.1 --port ${port} --strictPort`,
+				url: `http://127.0.0.1:${port}`,
+				reuseExistingServer: !process.env['CI'],
+				timeout: 30_000,
+			},
 });
