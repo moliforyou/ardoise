@@ -532,6 +532,8 @@ func up(e *env) error {
 	web := e.cmd("apps/frontend", nil, "bun", "run", "dev")
 	for _, c := range []*exec.Cmd{api, web} {
 		c.Stdout, c.Stderr = os.Stdout, os.Stderr
+		c.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+		c.Cancel = func() error { return syscall.Kill(-c.Process.Pid, syscall.SIGINT) }
 		if err := c.Start(); err != nil {
 			return err
 		}
