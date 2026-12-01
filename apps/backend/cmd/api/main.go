@@ -28,6 +28,8 @@ type config struct {
 	jwtSecret  string
 	corsOrigin string
 	port       string
+
+	clientIPHeader string
 }
 
 func loadConfig() config {
@@ -37,6 +39,8 @@ func loadConfig() config {
 		jwtSecret:  mustEnv("JWT_SECRET"),
 		corsOrigin: envOr("CORS_ORIGIN", "*"),
 		port:       ":" + envOr("PORT", "8080"),
+
+		clientIPHeader: os.Getenv("CLIENT_IP_HEADER"),
 	}
 }
 
@@ -132,7 +136,7 @@ func run() error {
 	protected.HandleFunc("POST /api/invitations/{id}/accept", h.AcceptInvitation)
 	protected.HandleFunc("POST /api/invitations/{id}/decline", h.DeclineInvitation)
 
-	authLimiter := middleware.NewRateLimiter(10, time.Minute)
+	authLimiter := middleware.NewRateLimiter(10, time.Minute, cfg.clientIPHeader)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
