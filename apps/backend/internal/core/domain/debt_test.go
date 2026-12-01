@@ -2,6 +2,7 @@ package domain
 
 import (
 	"reflect"
+	"slices"
 	"testing"
 )
 
@@ -63,5 +64,18 @@ func TestSimplifyDebts(t *testing.T) {
 				t.Errorf("SimplifyDebts() = %v, want %v", got, tt.expected)
 			}
 		})
+	}
+}
+
+func TestSimplifyDebts_TiesAreOrderedByUserID(t *testing.T) {
+	balances := map[UserID]int64{"dave": -500, "carol": -500, "bob": 500, "alice": 500}
+	want := []Transaction{
+		{From: "carol", To: "alice", Amount: 500},
+		{From: "dave", To: "bob", Amount: 500},
+	}
+	for range 50 {
+		if got := SimplifyDebts(balances); !slices.Equal(got, want) {
+			t.Fatalf("got %v, want %v", got, want)
+		}
 	}
 }
