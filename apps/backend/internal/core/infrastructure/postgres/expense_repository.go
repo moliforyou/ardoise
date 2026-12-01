@@ -175,39 +175,6 @@ func (r *ExpenseRepository) GetByID(ctx context.Context, id domain.ExpenseID) (*
 	return domain.NewExpense(id, groupIDPtr, desc, totalMoney, domain.UserID(payer), splits)
 }
 
-func (r *ExpenseRepository) ListAll(ctx context.Context, page domain.Page) ([]*domain.Expense, error) {
-	// The LIMIT must apply to distinct expenses, not the expense×splits join, so
-	// paginate expenses in a subquery and join splits for exactly those rows.
-	var args []any
-	inner := `
-		SELECT id, group_id, description, total_cents, payer_id, created_at
-		FROM expenses
-	`
-	if !page.Cursor.IsZero() {
-		args = append(args, page.Cursor, page.CursorID)
-		inner += fmt.Sprintf(" WHERE (created_at > $%d OR (created_at = $%d AND id > $%d))", len(args)-1, len(args)-1, len(args))
-	}
-	inner += " ORDER BY created_at ASC, id ASC"
-	if page.Limit > 0 {
-		args = append(args, page.Limit)
-		inner += fmt.Sprintf(" LIMIT $%d", len(args))
-	}
-
-	const outer = `
-		SELECT e.id, e.group_id, e.description, e.total_cents, e.payer_id, e.created_at, s.user_id, s.amount_cents
-		FROM (`
-	query := outer + inner + `) e
-		JOIN splits s ON e.id = s.expense_id
-		ORDER BY e.created_at ASC, e.id ASC`
-
-	rows, err := r.db.QueryContext(ctx, query, args...)
-	if err != nil {
-		return nil, fmt.Errorf("failed to list expenses: %w", err)
-	}
-	defer rows.Close()
-	return mapRowsToExpenses(rows)
-}
-
 func (r *ExpenseRepository) ListForUser(ctx context.Context, userID domain.UserID, page domain.Page) ([]*domain.Expense, error) {
 	// The LIMIT must apply to distinct expenses, not the expense×splits join, so
 	// paginate expenses in a subquery and join splits for exactly those rows.
