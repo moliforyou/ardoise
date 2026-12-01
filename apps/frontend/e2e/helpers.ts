@@ -28,7 +28,6 @@ export async function register(page: Page, user: TestUser): Promise<void> {
 	await page.fill('#reg-password', user.password);
 	await page.getByRole('button', { name: 'REGISTER' }).click();
 	await page.waitForURL('/');
-	await page.waitForLoadState('networkidle');
 }
 
 export async function loginAs(page: Page, user: TestUser): Promise<void> {
@@ -38,7 +37,6 @@ export async function loginAs(page: Page, user: TestUser): Promise<void> {
 	await page.fill('#login-password', user.password);
 	await page.getByRole('button', { name: 'LOGIN' }).click();
 	await page.waitForURL('/');
-	await page.waitForLoadState('networkidle');
 }
 
 export async function registerViaApi(user: TestUser): Promise<void> {
