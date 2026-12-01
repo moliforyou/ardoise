@@ -3,7 +3,6 @@ package handlers
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net/http"
 
 	"ardoise/apps/backend/internal/core/application"
@@ -30,7 +29,10 @@ func (h *APIHandler) CreateGroup(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
-	_, _ = w.Write([]byte(fmt.Sprintf(`{"status": "group created", "group_id": "%s"}`, groupID)))
+	_ = json.NewEncoder(w).Encode(struct {
+		Status  string `json:"status"`
+		GroupID string `json:"group_id"`
+	}{"group created", string(groupID)})
 }
 
 // POST /groups/{id}/members
