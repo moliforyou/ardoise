@@ -4,7 +4,7 @@ Bug reports, fixes, and features are welcome. For a change larger than a bug fix
 
 ## Set up
 
-You need Go 1.26.11 or later, Bun 1.3.14, and Docker. The README's [Run it locally](README.md#run-it-locally) section starts the app.
+You need Go 1.26.12 or later, Bun 1.3.14, and Docker. The README's [Run it locally](README.md#run-it-locally) section starts the app.
 
 ## Make a change
 

@@ -14,7 +14,7 @@ Ardoise is an open-source expense-splitting app. You track shared costs, organiz
 
 ## Run it locally
 
-You need Go 1.26.11 or later, Bun 1.3.14, and Docker.
+You need Go 1.26.12 or later, Bun 1.3.14, and Docker.
 
 1. Clone the repository.
 
